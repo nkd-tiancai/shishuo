@@ -53,13 +53,13 @@ async function extractConceptsFromText(text: string): Promise<{
 {
   "title": "论文/章节标题（中文，50字以内）",
   "concepts": ["核心关键词1","核心关键词2","核心关键词3","核心关键词4","核心关键词5"],
-  "professor": "${desktop ? "课堂自选" : "马超（数学/统计视角）或 九雀（ML/概率/深度学习视角）"}",
+  "professor": "${desktop ? "课堂自选" : "主讲教师（数学/统计视角）或 助教（ML/概率/深度学习视角）"}",
   "difficulty": 1-5整数（1=入门级概念，5=前沿/高难度）
 }
 
 规则：
 - difficulty: 1=入门基础概念，2=基础但需理解，3=中等难度，4=进阶，5=前沿/复杂
-- professor: ${desktop ? "固定为课堂自选；实际老师由用户在课堂名单选择，不生成角色名字" : '论文涉及数学公式/统计理论选"马超"，涉及机器学习/概率/深度学习/大模型选"九雀"'}
+- professor: ${desktop ? "固定为课堂自选；实际老师由用户在课堂名单选择，不生成角色名字" : '论文涉及数学公式/统计理论选"主讲教师"，涉及机器学习/概率/深度学习/大模型选"助教"'}
 - concepts: 从文本中提取5-10个核心技术概念/方法/模型的关键词
 - 只输出 JSON
 
@@ -80,7 +80,7 @@ ${text.slice(0, 8000)}`;
     return {
       title: parsed.title.slice(0, 80),
       concepts: Array.isArray(parsed.concepts) ? parsed.concepts.slice(0, 10) : [],
-      professor: desktop ? "课堂自选" : parsed.professor === "马超" ? "马超" : "九雀",
+      professor: desktop ? "课堂自选" : parsed.professor === "主讲教师" ? "主讲教师" : "助教",
       difficulty: Math.min(5, Math.max(1, parseInt(parsed.difficulty) || 2)),
     };
   } catch {

@@ -23,7 +23,7 @@ function parts(relative: string) {
 }
 const same = (a: string, b: string) => process.platform === "win32" ? a.toLowerCase() === b.toLowerCase() : a === b;
 export async function checkedVaultPath(relative: string) {
-  const segments = parts(relative), root = path.resolve(DEFAULT_VAULT);
+  const segments = parts(relative), root = path.resolve(requireConfiguredVault());
   const rootStat = await fs.lstat(root);
   if (!rootStat.isDirectory() || rootStat.isSymbolicLink() || !same(await fs.realpath(root), root)) throw new NoteError("库根目录不能通过符号链接跳转", 403);
   let current = root;
@@ -43,7 +43,7 @@ export async function vaultConfig(): Promise<VaultConfig> {
 // Explicit picker navigation exposes names in one directory, never file bodies or grants.
 export async function listVaultLocations(relative: string) {
   if (typeof relative !== "string") throw new NoteError("无效目录");
-  const root = path.resolve(DEFAULT_VAULT);
+  const root = path.resolve(requireConfiguredVault());
   const directory = relative ? await checkedVaultPath(relative) : root;
   const stat = await fs.lstat(directory);
   if (!stat.isDirectory() || stat.isSymbolicLink() || !same(await fs.realpath(directory), directory)) throw new NoteError("请选择知识库内的普通目录", 403);
@@ -218,4 +218,9 @@ export async function recordNoteUse(conceptSlug: string, requestId: string, refe
     if (!saved) await writeJsonFile(file, { requestId, conceptSlug, fingerprint, sources, createdAt: Date.now() });
     return saved ? saved.sources : sources;
   });
+}
+
+function requireConfiguredVault(): string {
+  if (!DEFAULT_VAULT) throw new Error("请先配置 OBSIDIAN_VAULT_ROOT");
+  return DEFAULT_VAULT;
 }

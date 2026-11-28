@@ -91,7 +91,7 @@ test("sanitizeEggContent: 限制长度 200 字符", () => {
 test("isPetState: 合法结构", () => {
   const valid = {
     hatchInfo: {
-      name: "小智",
+      name: "学伴",
       species: "dragon",
       personality: "curious",
       hatchedAt: 1000,
@@ -212,7 +212,7 @@ test("updateEvolutionReflection: 按 evolution id 更新，不覆盖后来记录
 
   const state = {
     hatchInfo: {
-      name: "小智",
+      name: "学伴",
       species: "dragon",
       personality: "curious",
       hatchedAt: 1000,

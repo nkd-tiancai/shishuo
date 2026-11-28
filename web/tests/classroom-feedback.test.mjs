@@ -7,7 +7,7 @@ import { sourceLoader } from "./source-loader.mjs";
 
 async function fixture(t) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "socratopia-feedback-"));
-  const messages = [{ role: "user", content: "为什么？" }, { role: "马超", content: "实际课堂回答" }];
+  const messages = [{ role: "user", content: "为什么？" }, { role: "主讲教师", content: "实际课堂回答" }];
   const store = sourceLoader({ "./env": { PATHS: {}, pathOrThrow: () => root }, "./learning-records": {
     learningIdentity: (_kind, slug) => ({ slug }), readLearningRecord: async () => ({ messages }),
   } })("lib/classroom-feedback.ts");

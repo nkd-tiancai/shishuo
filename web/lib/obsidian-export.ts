@@ -18,7 +18,7 @@ function outputRelative(relative: string) {
 async function ensureOutputDirectory() {
   const config = await vaultConfig();
   if (!config.enabled) throw new NoteError("请先确认并启用 Obsidian 连接", 403);
-  const root = path.resolve(DEFAULT_VAULT), stat = await fs.lstat(root);
+  const root = path.resolve(requireConfiguredVault()), stat = await fs.lstat(root);
   const actual = await fs.realpath(root);
   if (!stat.isDirectory() || stat.isSymbolicLink() || (process.platform === "win32" ? actual.toLowerCase() !== root.toLowerCase() : actual !== root)) throw new NoteError("库根目录不能通过符号链接跳转", 403);
   let relative = "";
@@ -94,4 +94,9 @@ export async function publishGenerated(document: GeneratedDocument, approval?: E
     await writeJsonFile(manifest, receipt);
     return { state: current === null ? "written" : "unchanged", relative, hash };
   });
+}
+
+function requireConfiguredVault(): string {
+  if (!DEFAULT_VAULT) throw new Error("请先配置 OBSIDIAN_VAULT_ROOT");
+  return DEFAULT_VAULT;
 }

@@ -85,7 +85,7 @@ export default function HatchRitual({ learnedCount, onComplete }: Props) {
           value={name}
           onChange={(e) => setName(e.target.value)}
           maxLength={20}
-          placeholder="例如：小智、阿龙"
+          placeholder="例如：学伴"
           style={{
             width: "100%",
             padding: "0.55rem 0.85rem",

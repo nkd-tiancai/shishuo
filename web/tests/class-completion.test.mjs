@@ -12,7 +12,7 @@ async function fixture(t) {
   let badCards = true, calls = { diary: 0, flashcards: 0, progress: 0 }, text = "最新学习回答";
   const load = sourceLoader({
     "./env": env,
-    "./knowledge-index": { getConcept: slug => slug === "alpha" ? { slug, title: "测试课", file: "text.md", professor: "九雀" } : null },
+    "./knowledge-index": { getConcept: slug => slug === "alpha" ? { slug, title: "测试课", file: "text.md", professor: "助教" } : null },
     "./learning-records": { learningIdentity: () => ({}), readLearningRecord: async () => ({ messages: [{ role: "user", content: text, timestamp: 1 }], file: "teacher/课堂记录/测试课.md" }) },
     "./file-reader": { readTextbookChapter: async () => "教材依据" },
     "./progress-store": { markConceptLearned: async () => { calls.progress++; return { streak: 1, learned: ["alpha"] }; } },

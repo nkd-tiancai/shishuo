@@ -7,7 +7,7 @@ import ChatInput from "@/components/ChatInput";
 import { STORAGE } from "@/lib/storage-keys";
 import RosterPicker from "@/components/RosterPicker";
 
-const chats = { group: "群聊 · 苏格拉底实验室", "private-laoshi": "私信 · 牢施", "private-xiaohua": "私信 · 小华" };
+const chats = { group: "群聊 · 苏格拉底实验室", "private-peer-b": "私信 · 同学乙", "private-peer-a": "私信 · 同学甲" };
 type ChatKey = string;
 type Mode = "normal" | "explicit";
 
@@ -41,7 +41,7 @@ export default function GroupChatPage() {
     <header style={{ padding: "0.75rem 1rem", borderBottom: "1px solid var(--border-color)", display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
       {desktop ? <select aria-label="选择聊天" value={active} onChange={e => setActive(e.target.value)}>{Object.entries(options).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select> : Object.entries(options).map(([key, label]) => <button key={key} className={key === active ? 'btn-primary' : 'btn-ghost'} aria-pressed={key === active} onClick={() => setActive(key)}>{label}</button>)}
       {active !== "group" && <select aria-label="私聊模式" value={mode} onChange={e => changeMode(e.target.value as Mode)}>
-        <option value="normal">普通对话</option><option value="explicit">亲密对话</option>
+        <option value="normal">普通对话</option><option value="explicit">独立讨论</option>
       </select>}
     </header>
     <Conversation key={active + mode + desktop} active={active} mode={mode} changeMode={changeMode} desktop={desktop} deleted={deleted.includes(active)} />
@@ -49,7 +49,7 @@ export default function GroupChatPage() {
 }
 
 function Conversation({ active, mode, changeMode, desktop, deleted }: { active: ChatKey; mode: Mode; changeMode: (mode: Mode) => void; desktop: boolean; deleted: boolean }) {
-  const targetCharacter = desktop ? (active === 'group' ? '' : active.slice('private-'.length)) : active === "private-laoshi" ? "牢施" : active === "private-xiaohua" ? "小华" : "";
+  const targetCharacter = desktop ? (active === 'group' ? '' : active.slice('private-'.length)) : active === "private-peer-b" ? "同学乙" : active === "private-peer-a" ? "同学甲" : "";
   const scene = { mode: active === "group" ? "group" : "private", targetCharacter, chatMode: mode };
   const key = active + ":" + mode;
   const [messages, setMessages] = useState<Message[]>([]);

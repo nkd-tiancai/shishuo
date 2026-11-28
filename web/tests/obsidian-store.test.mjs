@@ -13,7 +13,7 @@ async function fixture(t) {
   await fs.writeFile(path.join(vault, "Resources", "独立笔记.md"), "# 我的猜想\n也许所有事件都独立。\n[[私人日记]]\n![[另一篇]]");
   await fs.writeFile(path.join(vault, "私人日记.md"), "不能发送的内容");
   await fs.writeFile(path.join(vault, ".obsidian", "config.md"), "程序配置");
-  const store = sourceLoader({ "./env": { PATHS: {}, pathOrThrow: () => data }, "./obsidian-paths": { DEFAULT_VAULT: vault, OUTPUT_RELATIVE: "2.Areas/personal-growth/_wiki/Socratopia" } })("lib/obsidian-store.ts");
+  const store = sourceLoader({ "./env": { PATHS: {}, pathOrThrow: () => data }, "./obsidian-paths": { DEFAULT_VAULT: vault, OUTPUT_RELATIVE: "Socratopia" } })("lib/obsidian-store.ts");
   t.after(() => fs.rm(root, { recursive: true, force: true }));
   return { root, vault, data, store };
 }

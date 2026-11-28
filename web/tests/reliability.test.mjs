@@ -11,7 +11,7 @@ async function fixture(t) {
   await fs.mkdir(PATHS.markdownDir); await fs.mkdir(PATHS.teacherDir);
   await fs.writeFile(PATHS.knowledgeIndex, JSON.stringify({ knowledgeBases: { base: { concepts: {}, order: [] } }, papers: [] }));
   const env = { PATHS, pathOrThrow: key => PATHS[key] };
-  const load = sourceLoader({ "./env": env, "@/lib/env": env, "@/lib/llm-router": { chat: async () => '{"title":"测试课程","concepts":["测试"],"professor":"九雀","difficulty":2}' } });
+  const load = sourceLoader({ "./env": env, "@/lib/env": env, "@/lib/llm-router": { chat: async () => '{"title":"测试课程","concepts":["测试"],"professor":"助教","difficulty":2}' } });
   t.after(async () => { assert.ok(path.basename(root).startsWith("socratopia-reliability-")); await fs.rm(root, { recursive: true, force: true }); });
   return { root, PATHS, load };
 }

@@ -15,7 +15,7 @@ export interface ConversationRequest extends ConversationScene { requestId: stri
 export class ConversationError extends Error {
   constructor(message: string, public status = 400) { super(message); }
 }
-const characters = ["马超", "九雀", "小华", "牢施"];
+const characters = ["主讲教师", "助教", "同学甲", "同学乙"];
 function transcriptFile(scene: ConversationScene) {
   if (!["group", "private"].includes(scene.mode) || !["normal", "explicit"].includes(scene.chatMode || "normal")) throw new ConversationError("无效聊天场景");
   if (scene.mode === "private" && !(process.env.SOCRATOPIA_DESKTOP === "1" ? /^[a-zA-Z0-9-]{1,80}$/.test(scene.targetCharacter || "") : characters.includes(scene.targetCharacter || ""))) throw new ConversationError("无效的私聊角色");
@@ -33,7 +33,7 @@ export async function readConversation(scene: ConversationScene) {
 export function conversationReply(reply: string, scene: ConversationScene): ChatMessage[] {
   const clean = stripModelReasoning(reply).trim();
   if (!clean) throw new ConversationError("模型没有返回有效正文，请重试", 502);
-  const messages = parseDialogue(clean, scene.mode === "private" ? scene.targetCharacter! : "马超")
+  const messages = parseDialogue(clean, scene.mode === "private" ? scene.targetCharacter! : "主讲教师")
     .filter(m => characters.includes(m.role) && (scene.mode !== "private" || m.role === scene.targetCharacter))
     .filter(m => m.content.trim());
   if (!messages.length) throw new ConversationError("模型没有返回有效角色回复，请重试", 502);

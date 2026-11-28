@@ -143,7 +143,7 @@ async function main() {
     const paper = await jsonPost('/api/chat/paper', paperInput);
     assert.deepEqual(paper.lastTurn.slice(1).map(m => m.speakerId), [confirmed.character.id, b.id]);
     checkPurpose('paper');
-    assert.doesNotMatch(calls.at(-1).body, /马超|九雀|legacy-name/);
+    assert.doesNotMatch(calls.at(-1).body, /主讲教师|助教|legacy-name/);
     let previousCalls = calls.length;
     assert.equal((await jsonPost('/api/chat/paper', paperInput)).replayed, true);
     assert.equal(calls.length, previousCalls);

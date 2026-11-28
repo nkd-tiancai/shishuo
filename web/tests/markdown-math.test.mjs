@@ -14,7 +14,7 @@ const render = source => renderToStaticMarkup(React.createElement(ReactMarkdown,
 test("nested parentheses in character actions do not split formulas", () => {
   const Markdown = ({ children }) => React.createElement(ReactMarkdown, { remarkPlugins: [remarkMath], rehypePlugins: [rehypeKatex] }, normalizeMath(children));
   const Message = sourceLoader({ "@/app/components/Avatar": () => null, "@/app/components/Markdown": Markdown })("components/ChatMessage.tsx").default;
-  const html = renderToStaticMarkup(React.createElement(Message, { role: "九雀", content: String.raw`（写下 $\text{sign}(x+b)$）请解释 $b$。`, index: 0, useMarkdown: true }));
+  const html = renderToStaticMarkup(React.createElement(Message, { role: "助教", content: String.raw`（写下 $\text{sign}(x+b)$）请解释 $b$。`, index: 0, useMarkdown: true }));
   assert.equal((html.match(/class="katex"/g) || []).length, 2);
   assert.doesNotMatch(html, /katex-error/);
 });
@@ -42,7 +42,7 @@ test("code examples and fenced code remain literal; raw HTML is not executed", (
 
 test("invalid math degrades to visible error, while speaker parsing preserves multiline equations", () => {
   assert.match(render(String.raw`$\unknowncommand{x}$`), /#cc0000/);
-  const messages = parseDialogue("**九雀**：说明\n\n\\[\nx=1\n\\]\n**小华：** 追问\n[牢施]: 另一个角度", "老师");
-  assert.deepEqual(messages.map(m => m.role), ["九雀", "小华", "牢施"]);
+  const messages = parseDialogue("**助教**：说明\n\n\\[\nx=1\n\\]\n**同学甲：** 追问\n[同学乙]: 另一个角度", "老师");
+  assert.deepEqual(messages.map(m => m.role), ["助教", "同学甲", "同学乙"]);
   assert.match(messages[0].content, /\\\[\nx=1\n\\\]/);
 });

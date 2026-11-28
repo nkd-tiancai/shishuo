@@ -93,7 +93,7 @@ export function getGraphAwareConcept(slug: string, kbName?: string): KnowledgeEn
         file: node.source_file || "",
         concepts: node.concepts || [],
         prerequisites: [], // graph edges used separately
-        professor: node.professor || "马超",
+        professor: node.professor || "主讲教师",
         difficulty: node.difficulty || 3,
         completed: node.completed ?? false,
       };
@@ -157,7 +157,7 @@ export function getPrerequisites(slug: string, kbName?: string): KnowledgeEntry[
 }
 
 export function getProfessorForConcept(slug: string, kbName?: string): string {
-  return getConcept(slug, kbName)?.professor ?? "马超";
+  return getConcept(slug, kbName)?.professor ?? "主讲教师";
 }
 
 export function getAllPapers(): PaperEntry[] {

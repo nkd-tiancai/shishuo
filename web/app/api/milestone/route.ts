@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
     // Seed mode: retroactively analyze existing history
     if (seed && recentMessages) {
       const prevState = data.currentState;
-      const prompt = `你是一位情感发展观察者。以下是${character}与用户之间已有的完整私密对话片段。请从中识别出3-5个关键的关系发展节点，每个节点一句话总结。
+      const prompt = `你是一位讨论记录员。以下是${character}与用户之间已有的完整私密对话片段。请从中识别出3-5个关键的关系发展节点，每个节点一句话总结。
 
 对话片段：
 ${recentMessages.slice(0, 4000)}
@@ -93,7 +93,7 @@ ${recentMessages.slice(0, 4000)}
     const prevState = data.currentState;
     const prevMilestones = data.milestones.slice(-3).map(m => m.summary).join("\n");
 
-    const prompt = `你是一位情感发展观察者。根据以下私密对话的最新片段，用一句话总结两人关系的新进展。
+    const prompt = `你是一位讨论记录员。根据以下私密对话的最新片段，用一句话总结两人关系的新进展。
 
 角色：${character}
 之前的关系状态：${prevState}
@@ -104,7 +104,7 @@ ${prevMilestones || "（尚无）"}
 ${recentMessages.slice(0, 1500)}
 
 请更新以下两点：
-1. 一个不超过15字的关系状态描述（如"亲密但仍有羞耻感"、"从被动到默认陪伴"）
+1. 一个不超过15字的关系状态描述（如"已选定主题"、"已约定下次复习"）
 2. 一条不超过40字的里程碑总结（描述本段对话中关系的变化）
 
 返回严格JSON（不要markdown代码块）：

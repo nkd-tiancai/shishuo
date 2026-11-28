@@ -50,7 +50,7 @@ function harness(relative, props, globals = {}) {
     button: (label) => nodes(render()).find((node) => node.type === "button" && node.props.children === label) };
 }
 const chat = (props) => harness("components/feynman/FeynmanChat.tsx", {
-  petName: "小智", petPersonality: "curious", messages: [], loading: false, onEnd() {}, ...props,
+  petName: "学伴", petPersonality: "curious", messages: [], loading: false, onEnd() {}, ...props,
 });
 const enterText = (h, value) => h.find("textarea").props.onChange({ target: { value } });
 

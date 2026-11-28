@@ -18,7 +18,7 @@ export default function Avatar({ name, size, speakerId }: { name: string; size?:
       </div>
     );
   }
-  // Handle multi-professor names like "马超 & 九雀"
+  // Handle multi-professor names like "主讲教师 & 助教"
   const lookupName = name.includes("&") ? name.split("&")[0].trim() : name;
   const char = CHARACTERS.find((c) => c.name === lookupName);
   return (

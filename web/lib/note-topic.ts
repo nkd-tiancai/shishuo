@@ -26,7 +26,7 @@ export async function confirmNoteTopic(id: string) {
   const link = (await listNoteLinks()).find(link => link.id === preview.note!.linkId && link.active);
   if (!link?.versions.some(version => version.id === preview.note!.versionId)) throw new NoteError("原笔记关联已撤回", 409);
   await assertNotePermission(preview.note.relative);
-  const result = await commitImport(id, ["all"], async content => ({ title: content.match(/^#+\s+(.+)$/m)?.[1]?.slice(0, 80) || path.parse(preview.note!.relative).name, concepts: [], professor: "九雀", difficulty: 2 }));
+  const result = await commitImport(id, ["all"], async content => ({ title: content.match(/^#+\s+(.+)$/m)?.[1]?.slice(0, 80) || path.parse(preview.note!.relative).name, concepts: [], professor: "助教", difficulty: 2 }));
   await associateNoteTopic(preview.note.linkId, preview.note.versionId, result.slug);
   return result;
 }

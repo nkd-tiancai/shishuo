@@ -23,7 +23,7 @@ export async function observeSavedTurn(conceptSlug: string, requestId: string, s
   if (!concept || typeof requestId !== "string" || !/^[a-zA-Z0-9-]{8,100}$/.test(requestId)) throw new ObservationError("无效课程或轮次");
   const user = saved.lastTurn[0], messageIndex = saved.messages.length - saved.lastTurn.length;
   if (user?.role !== "user" || saved.messages[messageIndex]?.content !== user.content) throw new ObservationError("观察必须绑定已保存的真实轮次", 409);
-  const isTeacher = (message: ChatMessage) => teacherId ? message.speakerId === teacherId : [concept.professor, "马超", "九雀"].includes(message.role);
+  const isTeacher = (message: ChatMessage) => teacherId ? message.speakerId === teacherId : [concept.professor, "主讲教师", "助教"].includes(message.role);
   const teachers = saved.lastTurn.slice(1).filter(isTeacher);
   const correction = teachers.find(message => /这里有个误区|需要纠正|这(?:个|里).*不(?:完全)?正确|这个理解不准确|不能这样推断/.test(message.content));
   const practiceReady = teachers.some(message => message.content.includes("可以做一道随堂练习")) && !saved.lastTurn.slice(1).some(message => /[?？]/.test(message.content));

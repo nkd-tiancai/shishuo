@@ -13,7 +13,7 @@ test("an independent note starts one confirmed topic without becoming a textbook
   await fs.writeFile(path.join(vault, "想法.md"), original);
   const PATHS = { webDataDir: data, knowledgeIndex: path.join(data, "index.json"), markdownDir: markdown };
   await fs.writeFile(PATHS.knowledgeIndex, JSON.stringify({ knowledgeBases: { base: { concepts: {}, order: [] } }, papers: [] }));
-  const load = sourceLoader({ "./env": { PATHS, pathOrThrow: key => PATHS[key] }, "./obsidian-paths": { DEFAULT_VAULT: vault, OUTPUT_RELATIVE: "2.Areas/personal-growth/_wiki/Socratopia" } });
+  const load = sourceLoader({ "./env": { PATHS, pathOrThrow: key => PATHS[key] }, "./obsidian-paths": { DEFAULT_VAULT: vault, OUTPUT_RELATIVE: "Socratopia" } });
   t.after(() => fs.rm(root, { recursive: true, force: true }));
   const notes = load("lib/obsidian-store.ts"), topics = load("lib/note-topic.ts");
   await notes.configureVault({ enabled: true, grants: ["想法.md"] });

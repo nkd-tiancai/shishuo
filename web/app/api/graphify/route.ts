@@ -108,7 +108,7 @@ export async function POST() {
         confidence: "EXTRACTED",
         community: 0,
         slug: entry.slug || slug,
-        professor: entry.professor || "马超",
+        professor: entry.professor || "主讲教师",
         difficulty: entry.difficulty ?? 3,
         concepts: entry.concepts || [],
         prerequisites: entry.prerequisites || [],

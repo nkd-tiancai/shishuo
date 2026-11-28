@@ -9,7 +9,7 @@ async function fixture(t, extraMocks = {}) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "socratopia-record-test-"));
   const PATHS = { tutoringRoot: path.join(root, "tutoring"), teacherDir: path.join(root, "tutoring", "teacher"), markdownDir: path.join(root, "tutoring", "markdown"), webDataDir: path.join(root, "web", "data"), knowledgeIndex: path.join(root, "web", "data", "knowledge-index.json") };
   for (const dir of [PATHS.teacherDir, PATHS.markdownDir, PATHS.webDataDir]) await fs.mkdir(dir, { recursive: true });
-  const concepts = Object.fromEntries(["alpha", "beta"].map(slug => [slug, { slug, title: slug === "alpha" ? "感知机" : "条件概率", file: slug + ".md", section: "## 1.1", concepts: [slug], prerequisites: [], professor: "九雀", difficulty: 1 }]));
+  const concepts = Object.fromEntries(["alpha", "beta"].map(slug => [slug, { slug, title: slug === "alpha" ? "感知机" : "条件概率", file: slug + ".md", section: "## 1.1", concepts: [slug], prerequisites: [], professor: "助教", difficulty: 1 }]));
   const index = { knowledgeBases: { test: { label: "Test", concepts, order: ["alpha", "beta"] } }, papers: [{ slug: "paper-a", title: "Paper A" }] };
   await fs.writeFile(PATHS.knowledgeIndex, JSON.stringify(index));
   await fs.writeFile(path.join(PATHS.markdownDir, "alpha.md"), "## 1.1 感知机\n正确的本课教材\n## 1.2 其他章节\n不该读取");
@@ -19,7 +19,7 @@ async function fixture(t, extraMocks = {}) {
   return { root, PATHS, load, index, ...load("lib/learning-records.ts") };
 }
 
-const response = () => [{ role: "九雀", content: "你如何理解 \\(w^T x\\)？\n\n$$\nx = 1\n$$", timestamp: Date.now() }];
+const response = () => [{ role: "助教", content: "你如何理解 \\(w^T x\\)？\n\n$$\nx = 1\n$$", timestamp: Date.now() }];
 
 test("manual edits during generation are not overwritten", async t => {
   const f = await fixture(t), identity = f.learningIdentity("classroom", "alpha");
@@ -41,8 +41,8 @@ test("course ownership metadata never leaks into a legacy message", async t => {
 test("class completion retries are idempotent and never rewrite another diary", async t => {
   const f = await fixture(t);
   const { handleClassEnd } = f.load("lib/state-persist.ts");
-  await Promise.all(Array.from({ length: 5 }, () => handleClassEnd("alpha", "感知机", "同一次对话", "九雀", "评价", "我的本课日记", "充实")));
-  await handleClassEnd("beta", "概率", "另一课", "马超", "评价", "另一课日记", "好");
+  await Promise.all(Array.from({ length: 5 }, () => handleClassEnd("alpha", "感知机", "同一次对话", "助教", "评价", "我的本课日记", "充实")));
+  await handleClassEnd("beta", "概率", "另一课", "主讲教师", "评价", "另一课日记", "好");
   const diary = await fs.readFile(path.join(f.PATHS.teacherDir, "diary.md"), "utf8");
   assert.equal(diary.split("我的本课日记").length - 1, 1);
   assert.equal(diary.split("另一课日记").length - 1, 1);
@@ -120,8 +120,8 @@ test("legacy cleanup removes only growing snapshot prefixes, preserving original
   const { load } = await fixture(t);
   const { deduplicateLegacyTranscript, parseTranscript } = load("lib/transcript-format.ts");
   const turn = (role, text) => `**[${role}]** (2026/9/7 10:00:00)\n${text}\n\n`;
-  const prefix = turn("user", "为什么") + turn("九雀", "想一想");
-  const content = "# 本课\n\n## 手写笔记\n必须保留\n\n## 2026-09-07 10:00\n\n" + prefix + "## 2026-09-07 10:01\n\n" + prefix + turn("user", "为什么") + turn("九雀", "另一个角度");
+  const prefix = turn("user", "为什么") + turn("助教", "想一想");
+  const content = "# 本课\n\n## 手写笔记\n必须保留\n\n## 2026-09-07 10:00\n\n" + prefix + "## 2026-09-07 10:01\n\n" + prefix + turn("user", "为什么") + turn("助教", "另一个角度");
   const cleaned = deduplicateLegacyTranscript(content);
   assert.equal(cleaned.removed, 2);
   assert.match(cleaned.content, /必须保留/);
@@ -132,7 +132,7 @@ test("legacy cleanup removes only growing snapshot prefixes, preserving original
 
 test("real chat HTTP handler ignores client-supplied other-course history and persists before returning", async t => {
   let prompt = "";
-  const f = await fixture(t, { "@/lib/llm-router": { routeForClassroom: () => "minimax", chat: async (_provider, messages) => { prompt = JSON.stringify(messages); return "**九雀**：先解释 \\(x\\)\n\n$$\ny=2\n$$\n**小华**：为什么？"; } } });
+  const f = await fixture(t, { "@/lib/llm-router": { routeForClassroom: () => "minimax", chat: async (_provider, messages) => { prompt = JSON.stringify(messages); return "**助教**：先解释 \\(x\\)\n\n$$\ny=2\n$$\n**同学甲**：为什么？"; } } });
   const api = f.load("app/api/chat/route.ts");
   const result = await api.POST(new Request("http://localhost/api/chat", { method: "POST", body: JSON.stringify({ conceptSlug: "alpha", requestId: "request-99999", message: "开始", history: "不要带入的旧课程" }) }));
   assert.equal(result.status, 200);

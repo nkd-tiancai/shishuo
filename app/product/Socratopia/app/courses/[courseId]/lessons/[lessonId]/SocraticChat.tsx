@@ -138,9 +138,9 @@ export default function SocraticChat({ lessonId, lessonTitle, script }: Socratic
   const scriptedMessages = useMemo(() => buildMentorMessages(script), [script]);
   const [mode, setMode] = useState<ChatMode>("classroom");
   const [participants, setParticipants] = useState<Participant[]>([
-    { id: "classmate-a", role: "classmate", name: "阿衡", avatar: "衡", relationship: "认真但容易跑出新问题" },
-    { id: "classmate-b", role: "classmate", name: "小夏", avatar: "夏", relationship: "会替用户补充另一种理解" },
-    { id: "companion", role: "companion", name: "自定义角色", avatar: "伴", relationship: "和你有情感线，会先接住情绪再回到学习" },
+    { id: "classmate-a", role: "classmate", name: "同学甲", avatar: "甲", relationship: "参与练习讨论" },
+    { id: "classmate-b", role: "classmate", name: "同学乙", avatar: "乙", relationship: "参与解法讨论" },
+    { id: "companion", role: "companion", name: "自定义角色", avatar: "伴", relationship: "按用户配置参与讨论" },
   ]);
   const [activeParticipantId, setActiveParticipantId] = useState("companion");
   const [messages, setMessages] = useState<ChatMessage[]>([]);

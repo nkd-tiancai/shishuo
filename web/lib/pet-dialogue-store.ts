@@ -1,6 +1,6 @@
 // 宠物对话 markdown 存储
 // 路径: 辅导/teacher/pet-对话-{petName}.md
-// 风格: 与现有 马超.md / 小华.md 一致
+// 风格: 与现有 主讲教师.md / 同学甲.md 一致
 
 import { readMarkdownFile, appendToMarkdownFile } from "./file-reader";
 import { safeFilePart } from "./server-storage";

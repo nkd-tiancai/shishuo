@@ -34,7 +34,7 @@ test("draft survives page unmount and is isolated by course and private chat", t
   storage(t);
   input({ draftKey: "classroom:alpha", onSend() {} }).type("还没写完的推导");
   assert.equal(input({ draftKey: "classroom:beta", onSend() {} }).value(), "");
-  assert.equal(input({ draftKey: "chat:private-xiaohua", onSend() {} }).value(), "");
+  assert.equal(input({ draftKey: "chat:private-peer-a", onSend() {} }).value(), "");
   assert.equal(input({ draftKey: "classroom:alpha", onSend() {} }).value(), "还没写完的推导");
 });
 

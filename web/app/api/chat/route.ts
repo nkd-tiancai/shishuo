@@ -28,9 +28,9 @@ async function getCharacterNames(): Promise<string[]> {
       const char = JSON.parse(content);
       if (char.name) names.push(char.name);
     }
-    return names.length > 0 ? names : ["小华", "牢施"];
+    return names.length > 0 ? names : ["同学甲", "同学乙"];
   } catch {
-    return ["小华", "牢施"];
+    return ["同学甲", "同学乙"];
   }
 }
 

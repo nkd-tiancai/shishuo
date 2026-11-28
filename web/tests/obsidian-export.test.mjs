@@ -9,7 +9,7 @@ async function fixture(t) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "socratopia-export-"));
   const vault = path.join(root, "vault"), data = path.join(root, "data");
   await fs.mkdir(vault); await fs.writeFile(path.join(vault, "既有笔记.md"), "独立学习原文");
-  const load = sourceLoader({ "./env": { PATHS: {}, pathOrThrow: () => data }, "./obsidian-paths": { DEFAULT_VAULT: vault, OUTPUT_RELATIVE: "2.Areas/personal-growth/_wiki/Socratopia" } });
+  const load = sourceLoader({ "./env": { PATHS: {}, pathOrThrow: () => data }, "./obsidian-paths": { DEFAULT_VAULT: vault, OUTPUT_RELATIVE: "Socratopia" } });
   await load("lib/obsidian-store.ts").configureVault({ enabled: true, grants: [] });
   t.after(() => fs.rm(root, { recursive: true, force: true }));
   return { root, vault, data, store: load("lib/obsidian-export.ts") };
@@ -19,7 +19,7 @@ const doc = { kind: "classroom", id: "completion-one", conceptSlug: "alpha", tit
 test("exports only in output area and repeated exports reuse the same file without changing independent notes", async t => {
   const f = await fixture(t), first = await f.store.publishGenerated(doc);
   assert.equal(first.state, "written");
-  assert.ok(first.relative.startsWith("2.Areas/personal-growth/_wiki/Socratopia/"));
+  assert.ok(first.relative.startsWith("Socratopia/"));
   const second = await f.store.publishGenerated(doc);
   assert.equal(second.state, "unchanged"); assert.equal(first.relative, second.relative);
   assert.equal(await fs.readFile(path.join(f.vault, "既有笔记.md"), "utf8"), "独立学习原文");
@@ -52,7 +52,7 @@ test("changed generated content creates a version, while stale manual-conflict a
 
 test("output directory junction cannot write outside the vault", async t => {
   const f = await fixture(t), outside = path.join(f.root, "outside");
-  await fs.mkdir(outside); await fs.symlink(outside, path.join(f.vault, "2.Areas"), "junction");
+  await fs.mkdir(outside); await fs.symlink(outside, path.join(f.vault, "Socratopia"), "junction");
   await assert.rejects(f.store.publishGenerated(doc));
   assert.deepEqual(await fs.readdir(outside), []);
 });

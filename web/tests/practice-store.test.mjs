@@ -37,7 +37,7 @@ test("practice is persisted and generated once with hidden answers until explici
 
 test("focused repractice uses the confirmed original misunderstanding and cannot silently change focus on retry", async t => {
   const f = await fixture(t), observations = f.load("lib/learning-observations.ts");
-  const messages = [{ role: "user", content: "我以为一加一是三", timestamp: 1 }, { role: "马超", content: "这里有个误区：普通加法中一加一是二。", timestamp: 2 }];
+  const messages = [{ role: "user", content: "我以为一加一是三", timestamp: 1 }, { role: "主讲教师", content: "这里有个误区：普通加法中一加一是二。", timestamp: 2 }];
   const candidate = await observations.observeSavedTurn("alpha", "practice-focus-origin", { messages, lastTurn: messages });
   const input = { conceptSlug: "alpha", requestId: "focused-practice-001", count: 1, focusId: candidate.id };
   await assert.rejects(f.store.createPractice(input));

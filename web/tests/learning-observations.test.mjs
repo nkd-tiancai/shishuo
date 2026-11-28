@@ -7,9 +7,9 @@ import { sourceLoader } from "./source-loader.mjs";
 async function fixture(t) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "socratopia-observations-"));
   t.after(() => fs.rm(root, { recursive: true, force: true }));
-  return sourceLoader({ "./env": { PATHS: {}, pathOrThrow: () => root }, "./knowledge-index": { getConcept: slug => ({ slug, title: "独立性", professor: "马超", concepts: ["独立性"] }) } })("lib/learning-observations.ts");
+  return sourceLoader({ "./env": { PATHS: {}, pathOrThrow: () => root }, "./knowledge-index": { getConcept: slug => ({ slug, title: "独立性", professor: "主讲教师", concepts: ["独立性"] }) } })("lib/learning-observations.ts");
 }
-const messages = [{ role: "马超", content: "所有事件都独立吗？", timestamp: 1 }, { role: "user", content: "我认为所有事件都独立", timestamp: 2 }, { role: "马超", content: "这里有个误区：独立性需要验证。", timestamp: 3 }];
+const messages = [{ role: "主讲教师", content: "所有事件都独立吗？", timestamp: 1 }, { role: "user", content: "我认为所有事件都独立", timestamp: 2 }, { role: "主讲教师", content: "这里有个误区：独立性需要验证。", timestamp: 3 }];
 
 test("automatic correction signals remain pending until confirmed and preserve original evidence", async t => {
   const store = await fixture(t), saved = { messages, lastTurn: messages.slice(1) };
@@ -28,7 +28,7 @@ test("automatic correction signals remain pending until confirmed and preserve o
 
 test("optional practice is offered only without an unanswered question, and skipping stays skipped", async t => {
   const store = await fixture(t), user = { role: "user", content: "明白了", timestamp: 1 };
-  const reply = { role: "马超", content: "这个知识点的解释到这里。可以做一道随堂练习，也可以继续。", timestamp: 2 };
+  const reply = { role: "主讲教师", content: "这个知识点的解释到这里。可以做一道随堂练习，也可以继续。", timestamp: 2 };
   const item = await store.observeSavedTurn("alpha", "practice-offer-one", { messages: [user, reply], lastTurn: [user, reply] });
   assert.equal(item.practiceReady, true);
   await store.changeObservation(item.id, "skip-practice");

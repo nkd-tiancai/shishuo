@@ -15,10 +15,10 @@ async function loadTs(relative, mocks = {}, globals = {}) {
   );
   return module.exports;
 }
-const validHatch = { name: "  小智  ", species: "dragon", personality: "curious" };
+const validHatch = { name: "  学伴  ", species: "dragon", personality: "curious" };
 const request = (body) => ({ json: async () => body });
 const response = (body, status = 200) => ({ ok: status >= 200 && status < 300, status, json: async () => body });
-const pet = { hatchInfo: { name: "小智", species: "dragon", personality: "curious", hatchedAt: 1000 }, experience: 50, rewardEvents: [], evolutions: [], revision: 1 };
+const pet = { hatchInfo: { name: "学伴", species: "dragon", personality: "curious", hatchedAt: 1000 }, experience: 50, rewardEvents: [], evolutions: [], revision: 1 };
 const derived = { level: 1, growthStage: "larva", progress: { current: 50, required: 100, percentage: 0.5, nextLevel: 2 }, eggCount: 0 };
 
 async function hatchHarness(options = {}) {
@@ -57,7 +57,7 @@ test("十个并发领养只有一次成功，剩余返回 409，不重复写入�
   assert.equal(results.filter((r) => r.status === 409).length, 9);
   assert.equal(h.state().writes, 1);
   assert.equal(h.state().logs, 1);
-  assert.equal(h.state().pet.hatchInfo.name, "小智");
+  assert.equal(h.state().pet.hatchInfo.name, "学伴");
   assert.equal(h.state().pet.experience, 50);
   assert.equal((await h.route.POST(request(validHatch))).status, 409);
   assert.equal(h.state().writes, 1);
@@ -143,12 +143,12 @@ test("领养表单关联名字标签并经表单提交，状态刷新完成前�
   let tree = h.render(); assert.equal(tree.type, "form");
   const input = nodes(tree).find((node) => node.type === "input");
   assert.ok(nodes(tree).some((node) => node.type === "label" && node.props.htmlFor === input.props.id));
-  input.props.onChange({ target: { value: "  小智  " } }); tree = h.render();
+  input.props.onChange({ target: { value: "  学伴  " } }); tree = h.render();
   let prevented = false; tree.props.onSubmit({ preventDefault: () => { prevented = true; } });
   await settle(); tree = h.render(); assert.equal(prevented, true);
   assert.equal(tree.props["aria-busy"], true);
   assert.equal(nodes(tree).find((node) => node.props?.type === "submit").props.disabled, true);
-  assert.equal(payload.name, "小智"); assert.equal(payload.personality, "curious"); assert.equal(typeof finishRefresh, "function");
+  assert.equal(payload.name, "学伴"); assert.equal(payload.personality, "curious"); assert.equal(typeof finishRefresh, "function");
   finishRefresh(); await settle(); tree = h.render(); assert.equal(tree.props["aria-busy"], false);
   assert.equal(nodes(tree).find((node) => node.props?.type === "submit").props.disabled, false);
 });
@@ -158,10 +158,10 @@ test("领养失败保留名字和错误提示，允许重新提交", async () =>
   const h = await uiHarness("components/pet/HatchRitual.tsx", async () => response({ error: "领养暂不可用" }, 503), {
     learnedCount: 3, onComplete: () => { completions++; },
   });
-  let tree = h.render(); nodes(tree).find((node) => node.type === "input").props.onChange({ target: { value: "小智" } });
+  let tree = h.render(); nodes(tree).find((node) => node.type === "input").props.onChange({ target: { value: "学伴" } });
   tree = h.render(); tree.props.onSubmit({ preventDefault() {} }); await settle(); tree = h.render();
   assert.match(text(tree), /领养暂不可用/);
-  assert.equal(nodes(tree).find((node) => node.type === "input").props.value, "小智");
+  assert.equal(nodes(tree).find((node) => node.type === "input").props.value, "学伴");
   assert.equal(nodes(tree).find((node) => node.props?.type === "submit").props.disabled, false);
   assert.equal(completions, 0);
 });

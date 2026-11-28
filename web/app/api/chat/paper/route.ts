@@ -159,8 +159,8 @@ ${paperText ? "仅依据所给原文引用，不编造未提供的段落或实�
     }
 
     const teacherFiles = await readAllTeacherFiles();
-    const mjProfile = teacherFiles["马超.md"] || "";
-    const jqProfile = teacherFiles["九雀.md"] || "";
+    const mjProfile = teacherFiles["主讲教师.md"] || "";
+    const jqProfile = teacherFiles["助教.md"] || "";
     const classroomMemory = (await resolveClassroomMemory(String(paper.title || ""), paperSlug)).excerpt;
 
     const p = paper;
@@ -178,8 +178,8 @@ ${history ? "已读取本篇论文记录，具体对话见下方历史。" : cla
 ${paperText || "（未能读取本篇原文。必须先向用户说明这一点；仅可讨论标题和已有课堂记录，不得编造论文段落、实验结果或声称已读全文。）"}
 
 ## 导师角色
-- 马超（数学/统计视角）：${mjProfile.slice(0, 400)}
-- 九雀（ML/概率视角）：${jqProfile.slice(0, 400)}
+- 主讲教师（数学/统计视角）：${mjProfile.slice(0, 400)}
+- 助教（ML/概率视角）：${jqProfile.slice(0, 400)}
 
 ## 精读规则
 1. 用问题引导学生理解论文：动机→方法→实验→结论→局限

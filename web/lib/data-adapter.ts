@@ -46,11 +46,11 @@ export function isElectron(): boolean {
 const TEACHER_FILE_KEYS = [
   "system.md", "system_detail.md", "learner_profile.md", "progress.md",
   "diary.md", "wechat_group.md", "知识地图.md", "action-library.md",
-  "马超.md", "九雀.md", "小华.md", "牢施.md",
-  "private_小华.md", "private_牢施.md",
-  "private_小华(2).md", "private_牢施(2).md",
-  "classroom_小华_examples.md", "classroom_牢施_examples.md",
-  "milestone_小华.json", "milestone_牢施.json",
+  "主讲教师.md", "助教.md", "同学甲.md", "同学乙.md",
+  "private_同学甲.md", "private_同学乙.md",
+  "private_同学甲(2).md", "private_同学乙(2).md",
+  "classroom_同学甲_examples.md", "classroom_同学乙_examples.md",
+  "milestone_同学甲.json", "milestone_同学乙.json",
 ];
 
 export async function readAllTeacherFiles(): Promise<Record<string, string>> {

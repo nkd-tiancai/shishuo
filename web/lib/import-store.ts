@@ -41,7 +41,7 @@ export async function commitImport(id: string, sections: string[], extract: (tex
     if (preview.result) return preview.result;
     preview.selectionHash = selectionHash;
     if (!preview.info) {
-      const fallback = { title: content.match(/^#+\s+(.+)$/m)?.[1]?.slice(0, 80) || path.parse(preview.filename).name, concepts: [] as string[], professor: "九雀", difficulty: 2 };
+      const fallback = { title: content.match(/^#+\s+(.+)$/m)?.[1]?.slice(0, 80) || path.parse(preview.filename).name, concepts: [] as string[], professor: "助教", difficulty: 2 };
       try { const info = await extract(content); preview.info = { ...info, title: info.title || fallback.title }; }
       catch { preview.info = fallback; preview.warning = "正文已导入，自动关键词提取失败，暂用正文标题。"; }
       if (process.env.SOCRATOPIA_DESKTOP === "1") preview.info.professor = "课堂自选";

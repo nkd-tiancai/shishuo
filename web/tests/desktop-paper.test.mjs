@@ -28,7 +28,7 @@ test('desktop paper uses its selected roster and never reads personal teacher pr
   assert.equal(response.body.lastTurn[1].speakerId, 'teacher');
   assert.equal(response.body.lastTurn[1].role, 'Chosen teacher');
   assert.match(JSON.stringify(prompt), /Source evidence/);
-  assert.doesNotMatch(JSON.stringify(prompt), /马超|九雀/);
+  assert.doesNotMatch(JSON.stringify(prompt), /主讲教师|助教/);
 });
 
 test('paper roster is validated separately from course and rejects unknown papers', async t => {

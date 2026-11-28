@@ -1,6 +1,6 @@
 import type { ChatMessage } from "./types";
 
-const classroomSpeakers = ["马超", "九雀", "小华", "牢施"];
+const classroomSpeakers = ["主讲教师", "助教", "同学甲", "同学乙"];
 
 export function displayDialogue(messages: ChatMessage[], fallback: string): ChatMessage[] {
   let speaker = fallback;

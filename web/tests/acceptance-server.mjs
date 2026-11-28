@@ -17,7 +17,7 @@ const source = "# 事件独立性\n只有 P(A∩B)=P(A)P(B) 才能说事件 A �
 await fs.writeFile(path.join(root, "辅导/markdown/probability.md"), source);
 await fs.writeFile(path.join(vault, "Resources/独立写作.md"), "# 我的独立性理解\n我原来以为所有事件都独立，想在课堂核对。\n[[没有授权的私人日记]]");
 await fs.writeFile(path.join(vault, "没有授权的私人日记.md"), "PRIVATE-FIXTURE-DO-NOT-READ");
-const concept = { slug: "independence", title: "事件独立性", file: "probability.md", section: "事件独立性", concepts: ["独立性", "条件概率"], prerequisites: [], professor: "马超", difficulty: 2 };
+const concept = { slug: "independence", title: "事件独立性", file: "probability.md", section: "事件独立性", concepts: ["独立性", "条件概率"], prerequisites: [], professor: "主讲教师", difficulty: 2 };
 await fs.writeFile(path.join(root, "web/data/knowledge-index.json"), JSON.stringify({ knowledgeBases: { probability: { label: "验收概率论", description: "隔离模拟资料", concepts: { independence: concept }, order: ["independence"] } }, papers: [] }));
 const calls = [];
 let failCardsOnce = false;
@@ -44,14 +44,14 @@ const model = http.createServer(async (request, response) => {
     } else if (text.includes("日记") && !text.includes("多角色课堂")) {
       reply = "用户先提出所有事件是否独立，课堂纠正了这一理解，并给出了乘积条件。尚未验证迁移应用能力。";
     } else if (text.includes("知识库索引专家")) {
-      reply = JSON.stringify({ title: "预览验收材料", concepts: ["独立性"], professor: "马超", difficulty: 2 });
+      reply = JSON.stringify({ title: "预览验收材料", concepts: ["独立性"], professor: "主讲教师", difficulty: 2 });
     } else if (text.includes("反向课堂") || text.includes("费曼")) {
       reply = "你能用自己的话说明，什么条件下两个事件才是独立的吗？";
     } else {
       const latest = body.messages.at(-1)?.content || "";
       reply = latest.includes("所有事件都独立")
-        ? "**马超**: 这里有个误区：并非所有事件都独立。需要验证 P(A∩B)=P(A)P(B)。\n\n**马超**: 可以做一道随堂练习，也可以继续。"
-        : "**马超**: 独立性需要验证联合概率等于边缘概率的乘积。\n\n**小华**: 我会先检查条件，不直接假设独立。";
+        ? "**主讲教师**: 这里有个误区：并非所有事件都独立。需要验证 P(A∩B)=P(A)P(B)。\n\n**主讲教师**: 可以做一道随堂练习，也可以继续。"
+        : "**主讲教师**: 独立性需要验证联合概率等于边缘概率的乘积。\n\n**同学甲**: 我会先检查条件，不直接假设独立。";
     }
     response.setHeader("content-type", "application/json");
     response.end(JSON.stringify({ id: "acceptance-completion", object: "chat.completion", created: Math.floor(Date.now() / 1000), model: body.model, choices: [{ index: 0, message: { role: "assistant", content: reply }, finish_reason: "stop" }] }));

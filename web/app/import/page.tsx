@@ -262,7 +262,7 @@ export default function ImportPage() {
               <div>
                 <label style={{ fontSize: "0.78rem", color: "var(--text-secondary)", display: "block", marginBottom: "0.2rem" }}>性格关键词</label>
                 <input value={createForm.desc} onChange={(e) => setCreateForm({ ...createForm, desc: e.target.value })}
-                  placeholder="如：内向但细腻、容易被逗脸红、说话简洁直接"
+                  placeholder="如：善于举例、喜欢提问"
                   style={{ width: "100%", padding: "0.4rem", borderRadius: 6, border: "1px solid var(--border-color)", background: "var(--bg-primary)", color: "var(--text-primary)", fontSize: "0.85rem" }} />
               </div>
               <div>

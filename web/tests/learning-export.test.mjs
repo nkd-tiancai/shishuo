@@ -10,10 +10,10 @@ test("classroom export preserves actual answers, labels AI text, redacts configu
   const vault = path.join(root, "vault"), data = path.join(root, "data");
   await fs.mkdir(vault); await fs.mkdir(data);
   await fs.writeFile(path.join(data, "providers.json"), JSON.stringify([{ apiKey: "private-test-api-key" }]));
-  const original = "[user]: 我原先误以为所有事件独立。\n[马超]: 独立需要满足条件。\n[user]: private-test-api-key";
+  const original = "[user]: 我原先误以为所有事件独立。\n[主讲教师]: 独立需要满足条件。\n[user]: private-test-api-key";
   const load = sourceLoader({
     "./env": { PATHS: {}, pathOrThrow: () => data },
-    "./obsidian-paths": { DEFAULT_VAULT: vault, OUTPUT_RELATIVE: "2.Areas/personal-growth/_wiki/Socratopia" },
+    "./obsidian-paths": { DEFAULT_VAULT: vault, OUTPUT_RELATIVE: "Socratopia" },
     "./class-completion": { readCompletion: async () => ({ conceptSlug: "alpha", conceptTitle: "独立性", createdAt: 1000, summary: original, diary: "记录显示用户纠正了一个理解。", steps: { diary: { status: "done" }, flashcards: { status: "failed", error: "生成失败" } } }) },
   });
   t.after(() => fs.rm(root, { recursive: true, force: true }));
