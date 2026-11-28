@@ -1,0 +1,24 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const { configureDesktopVault } = require('./vault.cjs');
+const { initializeWorkspace } = require('./bootstrap.cjs');
+test('choosing another vault preserves source notes, revokes old grants and retains provenance', async () => {
+  const base = await fs.mkdtemp(path.resolve(__dirname, '../../work/desktop-release-20260921/vault-test-'));
+  const data = path.join(base, 'learning'), vault = path.join(base, '笔记库'), output = path.join(vault, '导出');
+  await initializeWorkspace(data); await fs.mkdir(output, { recursive: true });
+  await fs.writeFile(path.join(vault, 'private.md'), 'untouched');
+  const config = path.join(data, 'web/data/obsidian-config.json'), links = path.join(data, 'web/data/obsidian-links.json');
+  await fs.writeFile(config, JSON.stringify({ root: 'D:/old-vault', output: 'old-output', enabled: true, grants: [{ relative: 'private.md', kind: 'file' }] }));
+  await fs.writeFile(links, JSON.stringify([{ id: 'one', active: true, relative: 'private.md', versions: [{ content: 'previous snapshot', relative: 'private.md' }] }]));
+  const result = await configureDesktopVault(data, vault, output);
+  assert.equal(result.obsidianRoot, vault); assert.equal(result.obsidianOutput, '导出');
+  const saved = JSON.parse(await fs.readFile(config, 'utf8'));
+  assert.equal(saved.enabled, false); assert.deepEqual(saved.grants, []);
+  const stored = JSON.parse(await fs.readFile(links, 'utf8'));
+  assert.equal(stored[0].active, false); assert.equal(stored[0].versions[0].vaultRoot, 'D:/old-vault');
+  assert.equal(await fs.readFile(path.join(vault, 'private.md'), 'utf8'), 'untouched');
+  await assert.rejects(configureDesktopVault(data, vault, base));
+  await assert.rejects(configureDesktopVault(data, vault, vault));
+});

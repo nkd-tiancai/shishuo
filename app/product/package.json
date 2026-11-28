@@ -1,0 +1,42 @@
+{
+  "name": "socratopia-product",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "npm --prefix ./Socratopia run dev --",
+    "build": "npm --prefix ./Socratopia run build --",
+    "start": "npm --prefix ./Socratopia run start --",
+    "typecheck": "npm --prefix ./Socratopia run typecheck --",
+    "check": "npm run typecheck",
+    "db:init": "npm --prefix ./Socratopia run db:init --",
+    "db:generate": "npm --prefix ./Socratopia run db:generate --",
+    "db:migrate": "npm --prefix ./Socratopia run db:migrate --",
+    "invite:create": "npm --prefix ./Socratopia run invite:create --",
+    "admin:promote": "npm --prefix ./Socratopia run admin:promote --",
+    "test": "npm --prefix ./Socratopia run test --",
+    "test:watch": "npm --prefix ./Socratopia run test:watch --",
+    "test:e2e": "npm --prefix ./Socratopia run test:e2e --"
+  },
+  "dependencies": {
+    "@auth/prisma-adapter": "^2.10.0",
+    "@prisma/client": "^6.19.3",
+    "bcryptjs": "^3.0.2",
+    "docx": "^9.7.1",
+    "next": "16.1.6",
+    "next-auth": "^5.0.0-beta.30",
+    "openai": "^6.27.0",
+    "pdf-parse": "^2.4.5",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^3.0.0",
+    "@types/node": "25.3.5",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "prisma": "^6.19.0",
+    "typescript": "5.9.3",
+    "vitest": "^4.1.9"
+  }
+}

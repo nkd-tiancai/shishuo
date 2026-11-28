@@ -1,20 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
 import fs from "fs/promises";
 import path from "path";
+import { randomUUID } from "crypto";
+import { stageImport, readImportPreview, commitImport, ImportError } from "@/lib/import-store";
 import { chat } from "@/lib/llm-router";
-import { pathOrThrow, PATHS } from "@/lib/env";
+import { pathOrThrow } from "@/lib/env";
+import { extractEpub } from '@/lib/epub-import';
 
-const MARKDOWN_DIR = pathOrThrow("markdownDir");
-const INDEX_PATH = PATHS.knowledgeIndex;
+const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 
-async function extractPDFText(filePath: string): Promise<string> {
+async function extractWithRetry(filePath: string, attempt = 1): Promise<string> {
   const pdfjsLib = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const data = new Uint8Array(await fs.readFile(filePath));
   const doc = await pdfjsLib.getDocument({ data }).promise;
 
   try {
     const pages: string[] = [];
-    for (let i = 1; i <= Math.min(doc.numPages, 10); i++) {
+    for (let i = 1; i <= doc.numPages; i++) {
       const page = await doc.getPage(i);
       const content = await page.getTextContent();
       const text = content.items.map((item) => ("str" in item ? item.str : "")).join(" ");
@@ -26,161 +28,105 @@ async function extractPDFText(filePath: string): Promise<string> {
   }
 }
 
+async function extractPDFText(filePath: string): Promise<string> {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      return await extractWithRetry(filePath, attempt);
+    } catch (e) {
+      if (attempt === 3) throw e;
+      await new Promise((r) => setTimeout(r, Math.pow(2, attempt) * 1000));
+    }
+  }
+  throw new Error("PDF extraction failed");
+}
+
 async function extractConceptsFromText(text: string): Promise<{
   title: string;
   concepts: string[];
   professor: string;
   difficulty: number;
 }> {
+  const desktop = process.env.SOCRATOPIA_DESKTOP === "1";
   const prompt = `你是一个知识库索引专家。从以下论文/教材文本中提取结构化信息。
 
 输出严格 JSON 格式，无任何其他文字：
 {
   "title": "论文/章节标题（中文，50字以内）",
   "concepts": ["核心关键词1","核心关键词2","核心关键词3","核心关键词4","核心关键词5"],
-  "professor": "马超（数学/统计视角）或 九雀（ML/概率/深度学习视角）",
+  "professor": "${desktop ? "课堂自选" : "马超（数学/统计视角）或 九雀（ML/概率/深度学习视角）"}",
   "difficulty": 1-5整数（1=入门级概念，5=前沿/高难度）
 }
 
 规则：
 - difficulty: 1=入门基础概念，2=基础但需理解，3=中等难度，4=进阶，5=前沿/复杂
-- professor: 论文涉及数学公式/统计理论选"马超"，涉及机器学习/概率/深度学习/大模型选"九雀"
+- professor: ${desktop ? "固定为课堂自选；实际老师由用户在课堂名单选择，不生成角色名字" : '论文涉及数学公式/统计理论选"马超"，涉及机器学习/概率/深度学习/大模型选"九雀"'}
 - concepts: 从文本中提取5-10个核心技术概念/方法/模型的关键词
 - 只输出 JSON
 
 文本内容：
 ${text.slice(0, 8000)}`;
 
-  const reply = await chat("deepseek", [{ role: "user", content: prompt }], {
+  const reply = await chat("minimax", [{ role: "user", content: prompt }], {
     temperature: 0.2,
     maxTokens: 1024,
   });
 
   const jsonMatch = reply.match(/\{[\s\S]*\}/);
-  if (!jsonMatch) return { title: "", concepts: [], professor: "九雀", difficulty: 1 };
+  if (!jsonMatch) throw new Error("索引结果不是有效 JSON");
 
   try {
     const parsed = JSON.parse(jsonMatch[0]);
+    if (typeof parsed.title !== "string" || !Array.isArray(parsed.concepts) || parsed.concepts.some((value: unknown) => typeof value !== "string")) throw new Error("索引字段格式错误");
     return {
-      title: parsed.title || "",
+      title: parsed.title.slice(0, 80),
       concepts: Array.isArray(parsed.concepts) ? parsed.concepts.slice(0, 10) : [],
-      professor: parsed.professor === "马超" ? "马超" : "九雀",
+      professor: desktop ? "课堂自选" : parsed.professor === "马超" ? "马超" : "九雀",
       difficulty: Math.min(5, Math.max(1, parseInt(parsed.difficulty) || 2)),
     };
   } catch {
-    return { title: "", concepts: [], professor: "九雀", difficulty: 1 };
+    throw new Error("索引生成失败，将使用原标题");
   }
 }
 
+export async function GET(request: NextRequest) {
+  try { return NextResponse.json(await readImportPreview(request.nextUrl.searchParams.get("id") || "")); }
+  catch (error) { return NextResponse.json({ error: error instanceof ImportError ? error.message : "读取预览失败" }, { status: error instanceof ImportError ? error.status : 500 }); }
+}
+
 export async function POST(request: NextRequest) {
+  let temporary = "";
   try {
-    const formData = await request.formData();
-    const file = formData.get("file") as File | null;
-    const kbName = (formData.get("kbName") as string) || "AI-ML基础";
-
-    if (!file) {
-      return NextResponse.json({ error: "No file provided" }, { status: 400 });
+    if (request.headers.get("content-type")?.includes("application/json")) {
+      const body = await request.json();
+      if (!body || typeof body !== "object") throw new ImportError("无效确认请求");
+      if ((await readImportPreview(body.id)).note) throw new ImportError("请从笔记连接页面确认学习主题");
+      return NextResponse.json(await commitImport(body.id, body.sections, extractConceptsFromText));
     }
-
+    const form = await request.formData();
+    const file = form.get("file");
+    const kbName = String(form.get("kbName") || "").trim();
+    if (!(file instanceof File) || !file.size || file.size > MAX_UPLOAD_BYTES) throw new ImportError("请选择非空文件，最大 20MB");
     const filename = path.basename(file.name);
-    const isPDF = /\.pdf$/i.test(filename);
-
-    // Sanitize filename — prevent path traversal
-    if (!filename || (!isPDF && !/\.(md|txt)$/i.test(filename))) {
-      return NextResponse.json({ error: "Invalid file type. Only .md / .txt / .pdf allowed." }, { status: 400 });
-    }
-
+    if (!/\.(md|txt|pdf|epub)$/i.test(filename) || /[<>:"|?*]/.test(filename)) throw new ImportError("只支持 Markdown、文本、PDF 或 EPUB");
     const buffer = Buffer.from(await file.arrayBuffer());
-    const destPath = path.join(MARKDOWN_DIR, filename);
-    await fs.writeFile(destPath, buffer);
-
-    const slug = filename
-      .replace(/\.(md|txt|pdf)$/i, "")
-      .replace(/[^a-zA-Z0-9一-鿿\-_]/g, "-")
-      .toLowerCase();
-
-    let extractedInfo: {
-      title: string;
-      concepts: string[];
-      professor: string;
-      difficulty: number;
-    } = {
-      title: filename.replace(/\.(md|txt|pdf)$/i, ""),
-      concepts: [],
-      professor: "九雀",
-      difficulty: 2,
-    };
-
+    let content = buffer.toString("utf8");
+    const isPDF = /\.pdf$/i.test(filename);
     if (isPDF) {
-      // For PDFs: extract text → DeepSeek extract concepts
-      try {
-        const text = await Promise.race([
-          extractPDFText(destPath),
-          new Promise<string>((_, reject) =>
-            setTimeout(() => reject(new Error("PDF extraction timed out")), 30000)
-          ),
-        ]);
-        if (text.trim()) {
-          extractedInfo = await extractConceptsFromText(text);
-        }
-      } catch (e) {
-        console.warn("PDF extraction failed:", e);
-      }
-    } else {
-      // For markdown/text: extract first 200 lines → DeepSeek extract concepts
-      const content = buffer.toString("utf-8");
-      const lines = content.split("\n").slice(0, 200);
-      const firstHeading = lines.find((l) => /^#+\s/.test(l));
-      const bodyText = lines.join("\n");
-
-      if (firstHeading) {
-        extractedInfo.title = firstHeading.replace(/^#+\s*/, "").trim().slice(0, 80);
-      }
-
-      if (bodyText.trim()) {
-        extractedInfo = await extractConceptsFromText(bodyText);
-        if (!extractedInfo.title && firstHeading) {
-          extractedInfo.title = firstHeading.replace(/^#+\s*/, "").trim().slice(0, 80);
-        }
-      }
+      const dir = path.join(pathOrThrow("webDataDir"), "import-previews");
+      await fs.mkdir(dir, { recursive: true });
+      temporary = path.join(dir, `.extract-${randomUUID()}.tmp`);
+      await fs.writeFile(temporary, buffer, { flag: "wx" });
+      content = await extractPDFText(temporary);
     }
-
-    // Read existing index
-    const existingIndex = JSON.parse(await fs.readFile(INDEX_PATH, "utf-8"));
-    const kbs = existingIndex.knowledgeBases || {};
-    const kb = kbs[kbName];
-    if (!kb) {
-      return NextResponse.json({ error: `Knowledge base "${kbName}" not found` }, { status: 400 });
+    if (/\.epub$/i.test(filename)) {
+      try { content = await extractEpub(buffer); } catch (error) { throw new ImportError(error instanceof Error ? error.message : 'EPUB 提取失败'); }
     }
-
-    kb.concepts = kb.concepts || {};
-    if (!kb.concepts[slug]) {
-      kb.concepts[slug] = {
-        slug,
-        title: extractedInfo.title || filename.replace(/\.(md|txt|pdf)$/i, ""),
-        file: filename,
-        concepts: extractedInfo.concepts,
-        prerequisites: [],
-        professor: extractedInfo.professor,
-        difficulty: extractedInfo.difficulty,
-      };
-      kb.order = kb.order || [];
-      kb.order.push(slug);
-      await fs.writeFile(INDEX_PATH, JSON.stringify(existingIndex, null, 2), "utf-8");
-    }
-
-    return NextResponse.json({
-      ok: true,
-      filename,
-      slug,
-      kbName,
-      extracted: extractedInfo,
-    });
+    const preview = await stageImport(filename, kbName, content, isPDF);
+    return NextResponse.json(preview);
   } catch (error) {
-    console.error("/api/library/upload error:", error);
-    return NextResponse.json(
-      { error: "Upload failed. Check server logs." },
-      { status: 500 }
-    );
+    console.error("/api/library/upload", error);
+    return NextResponse.json({ error: error instanceof ImportError ? error.message : "导入未完成，可使用原预览重试；原有教材未被覆盖。" }, { status: error instanceof ImportError ? error.status : 500 });
+  } finally {
+    if (temporary) await fs.unlink(temporary).catch(() => {});
   }
 }

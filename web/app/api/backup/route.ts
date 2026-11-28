@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import fs from "fs/promises";
 import path from "path";
 import { pathOrThrow } from "@/lib/env";
+import { safeFilePart, fileLock } from "@/lib/server-storage";
+import { createHash } from "crypto";
 
 function today(): string {
   return new Date().toISOString().slice(0, 10);
@@ -9,6 +11,15 @@ function today(): string {
 function now(): string {
   return new Date().toLocaleString("zh-CN", { hour12: false });
 }
+
+async function appendOnce(file: string, entry: string, messages: unknown) {
+  const marker = `<!-- socratopia-backup:${createHash("sha256").update(JSON.stringify(messages)).digest("hex")} -->`;
+  await fileLock.run(file, async () => {
+    const content = await fs.readFile(file, "utf8").catch(error => { if (error.code === "ENOENT") return ""; throw error; });
+    if (!content.includes(marker)) await fs.appendFile(file, `${marker}\n${entry}`, "utf8");
+  });
+}
+
 
 export async function POST(request: NextRequest) {
   try {
@@ -18,15 +29,23 @@ export async function POST(request: NextRequest) {
       conceptTitle,
       messages,
       targetCharacter,
+      chatMode,
     } = body as {
       type: "classroom" | "groupchat" | "private";
       conceptTitle?: string;
       messages: Array<{ role: string; content: string; timestamp: number }>;
       targetCharacter?: string;
+      chatMode?: "normal" | "explicit";
     };
 
-    if (!messages || messages.length === 0) {
+    if (!Array.isArray(messages) || messages.length === 0) {
       return NextResponse.json({ ok: false, error: "No messages" }, { status: 400 });
+    }
+    if (messages.some(m => !m || typeof m.role !== "string" || typeof m.content !== "string" || !Number.isFinite(m.timestamp))) {
+      return NextResponse.json({ error: "Invalid message" }, { status: 400 });
+    }
+    if (!["classroom", "groupchat", "private"].includes(type)) {
+      return NextResponse.json({ ok: false, error: "Invalid type" }, { status: 400 });
     }
 
     const date = today();
@@ -35,34 +54,26 @@ export async function POST(request: NextRequest) {
       .map((m) => `**[${m.role}]** (${time})\n${m.content}\n`)
       .join("\n");
 
-    if (type === "classroom" && conceptTitle) {
-      // Save to 课堂记录/YYYY-MM-DD-concept.md
-      const dir = path.join(pathOrThrow("teacherDir"), "课堂记录");
-      await fs.mkdir(dir, { recursive: true });
-      const filename = `${date}-${conceptTitle.replace(/[\/:*?"<>|]/g, "-")}.md`;
-      const filepath = path.join(dir, filename);
-
-      const entry = `# ${conceptTitle}\n日期: ${date}\n\n${transcript}\n---\n`;
-      await fs.writeFile(filepath, entry, "utf-8");
-
-      return NextResponse.json({ ok: true, file: `teacher/课堂记录/${filename}` });
+    if (type === "classroom") {
+      return NextResponse.json({ ok: false, error: "课堂已改为服务器逐轮保存，请刷新页面后继续" }, { status: 409 });
     }
 
     if (type === "groupchat") {
       const entry = `\n## ${date} ${time} — Web群聊\n\n${transcript}\n`;
-      await fs.appendFile(
+      await appendOnce(
         path.join(pathOrThrow("teacherDir"), "wechat_group.md"),
         entry,
-        "utf-8"
+        messages
       );
       return NextResponse.json({ ok: true, file: "teacher/wechat_group.md" });
     }
 
     if (type === "private" && targetCharacter) {
-      const filename = `private_${targetCharacter}.md`;
+      const suffix = chatMode === "explicit" ? "(2)" : "";
+      const filename = `private_${safeFilePart(targetCharacter)}${suffix}.md`;
       const filepath = path.join(pathOrThrow("teacherDir"), filename);
       const entry = `\n## ${date} ${time}\n\n${transcript}\n`;
-      await fs.appendFile(filepath, entry, "utf-8");
+      await appendOnce(filepath, entry, messages);
       return NextResponse.json({ ok: true, file: `teacher/${filename}` });
     }
 

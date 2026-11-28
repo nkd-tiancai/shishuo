@@ -1,7 +1,6 @@
 "use client";
 
 import type { GraphNode as IGraphNode, GraphEdge } from "@/lib/graph-types";
-import { getLegacyPrerequisites } from "@/lib/graph-utils";
 import Link from "next/link";
 
 interface GraphSidebarProps {
@@ -38,7 +37,7 @@ export default function GraphSidebar({
   onClose,
 }: GraphSidebarProps) {
   const neighbors = getNeighbors(node.id, rawEdges, allNodes);
-  const legacyPrereqs = node.slug ? getLegacyPrerequisites(node.slug) : [];
+  const legacyPrereqs = node.prerequisites || [];
   const isCompleted = node.slug ? completedSlugs.includes(node.slug) : false;
 
   return (

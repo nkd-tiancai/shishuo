@@ -1,7 +1,9 @@
 // Central path configuration — all paths derived from env vars
-// Set CONTENT_ROOT in .env.local to your project root (e.g. d:/claude code)
+// Web mode: CONTENT_ROOT in .env.local
+// Electron mode: ELECTRON_DATA_DIR injected by main process
 
-const ROOT = process.env.CONTENT_ROOT || "";
+const ROOT = process.env.ELECTRON_DATA_DIR || process.env.CONTENT_ROOT || "";
+export const IS_ELECTRON = !!process.env.ELECTRON_MODE;
 
 function resolve(sub: string): string {
   return ROOT ? `${ROOT.replace(/\\/g, "/").replace(/\/$/, "")}/${sub}` : "";
@@ -15,6 +17,10 @@ export const PATHS = {
   webDataDir: resolve("web/data"),
   graphJson: resolve("web/data/graph.json"),
   knowledgeIndex: resolve("web/data/knowledge-index.json"),
+  progressIndex: resolve("web/data/progress-index.json"),
+  petState: resolve("web/data/pet-state.json"),
+  goldenEggs: resolve("web/data/golden-eggs.json"),
+  feynmanSessions: resolve("web/data/feynman-sessions.json"),
 } as const;
 
 export function pathOrThrow(key: keyof typeof PATHS): string {
@@ -22,3 +28,4 @@ export function pathOrThrow(key: keyof typeof PATHS): string {
   if (!p) throw new Error(`CONTENT_ROOT not set — cannot resolve ${key}. Create .env.local with CONTENT_ROOT=...`);
   return p;
 }
+

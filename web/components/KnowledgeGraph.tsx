@@ -15,7 +15,7 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import type { GraphNode as IGraphNode, GraphEdge } from "@/lib/graph-types";
-import { getCommunityColor, getDifficultySize, allPrerequisitesMet } from "@/lib/graph-utils";
+import { getCommunityColor, getDifficultySize } from "@/lib/graph-utils";
 import GraphSidebar from "./GraphSidebar";
 
 interface KnowledgeGraphProps {
@@ -33,7 +33,7 @@ function rfNode(
   const communityColor = getCommunityColor(n.community);
   const isCompleted = n.slug ? completedSlugs.includes(n.slug) : false;
   const size = getDifficultySize(n.difficulty);
-  const locked = n.slug ? !allPrerequisitesMet(n.slug, completedSlugs) : false;
+  const locked = (n.prerequisites || []).some(slug => !completedSlugs.includes(slug));
 
   return {
     id: n.id,

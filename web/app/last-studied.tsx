@@ -1,5 +1,6 @@
 "use client";
 
+import { STORAGE } from "@/lib/storage-keys";
 import { useEffect, useState } from "react";
 
 interface ConceptOption {
@@ -12,7 +13,7 @@ export default function LastStudied() {
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    const slug = localStorage.getItem("socratopia-last-studied");
+    const slug = localStorage.getItem(STORAGE.LAST_STUDIED);
     if (!slug) { setLoaded(true); return; }
 
     // Try to get the title from the library API

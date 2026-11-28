@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { STORAGE } from "@/lib/storage-keys";
 import type { KnowledgeGraph, GraphNode as IGraphNode } from "@/lib/graph-types";
 import KnowledgeGraphView from "@/components/KnowledgeGraph";
 
@@ -14,7 +15,7 @@ export default function GraphPage() {
   useEffect(() => {
     // Load learned slugs
     try {
-      const learned = JSON.parse(localStorage.getItem("socratopia-learned") || "[]");
+      const learned = JSON.parse(localStorage.getItem(STORAGE.LEARNED) || "[]");
       setCompletedSlugs(learned as string[]);
     } catch {}
 
@@ -24,14 +25,17 @@ export default function GraphPage() {
       .then((d) => setStatus(d))
       .catch(() => setStatus({ built: false }));
 
-    // Load graph if exists
-    fetch("/api/graph")
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.nodes) setGraph(d);
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
+    // Load graph if exists — try graphify first (our POST-created graph)
+    // If it returns 404 (not built), fall back to /api/graph (legacy)
+    Promise.all([
+      fetch("/api/graphify").then((r) => r.json()),
+      fetch("/api/graph").then((r) => r.json()).catch(() => ({ nodes: [], edges: [] })),
+    ]).then(([graphifyData, graphData]) => {
+      // Prefer graphify result if it has nodes, else use legacy
+      const d = (graphifyData.nodes?.length > 0) ? graphifyData : graphData;
+      if (d.nodes?.length > 0) setGraph(d);
+      setLoading(false);
+    }).catch(() => setLoading(false));
   }, []);
 
   function buildGraph() {
@@ -39,17 +43,20 @@ export default function GraphPage() {
     fetch("/api/graphify", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ corpus: "markdown", options: { deep: false } }),
+      body: JSON.stringify({}),
     })
       .then((r) => r.json())
       .then((d) => {
         if (d.error) { alert(d.error); return; }
-        return fetch("/api/graph");
-      })
-      .then((r) => r?.json())
-      .then((d) => {
-        if (d.nodes) setGraph(d);
-        setStatus({ built: true, totalNodes: d.nodes?.length, builtAt: new Date().toISOString() });
+        setGraph({ nodes: [], edges: [], communities: [], metadata: { corpus: "knowledge-index", builtAt: new Date().toISOString(), totalNodes: d.nodes, totalEdges: d.edges, totalCommunities: 0 } });
+        setStatus({ built: true, totalNodes: d.nodes, builtAt: new Date().toISOString() });
+        // Reload the page after a brief moment so loadGraph picks up the new graph.json
+        setTimeout(() => {
+          fetch("/api/graphify")
+            .then((r) => r.json())
+            .then((d) => { if (d.nodes?.length > 0) setGraph(d); })
+            .catch(() => {});
+        }, 500);
       })
       .catch((e) => alert(String(e)))
       .finally(() => setBuilding(false));

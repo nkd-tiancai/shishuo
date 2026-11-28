@@ -1,53 +1,58 @@
 import fs from "fs/promises";
 import path from "path";
-import { pathOrThrow } from "./env";
+import { pathOrThrow, IS_ELECTRON } from "./env";
+import { selectTextbookSection } from "./textbook-selection";
+
+async function ensureDir(dir: string): Promise<void> {
+  await fs.mkdir(dir, { recursive: true });
+}
 
 export async function readMarkdownFile(relativePath: string): Promise<string> {
   const fullPath = path.join(pathOrThrow("tutoringRoot"), relativePath);
-  return fs.readFile(fullPath, "utf-8");
+  try { return await fs.readFile(fullPath, "utf-8"); }
+  catch (error) { if ((error as NodeJS.ErrnoException).code === "ENOENT") return ""; throw error; }
 }
 
 export async function readAllTeacherFiles(): Promise<Record<string, string>> {
   const teacherDir = path.join(pathOrThrow("tutoringRoot"), "teacher");
-  const entries = await fs.readdir(teacherDir);
-  const mdFiles = entries.filter((f) => f.endsWith(".md"));
-
   const result: Record<string, string> = {};
-  for (const file of mdFiles) {
-    const content = await fs.readFile(path.join(teacherDir, file), "utf-8");
-    result[file] = content;
+
+  try {
+    const entries = await fs.readdir(teacherDir);
+    const mdFiles = entries.filter((f) => f.endsWith(".md") || f.endsWith(".json"));
+    for (const file of mdFiles) {
+      const content = await fs.readFile(path.join(teacherDir, file), "utf-8");
+      result[file] = content;
+    }
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    // Directory doesn't exist yet (fresh Electron install) — return empty
+    if (IS_ELECTRON) await ensureDir(teacherDir);
   }
   return result;
 }
 
-export async function readTextbookChapter(
-  fileName: string,
-  section?: string
-): Promise<string> {
+export async function readTeacherFiles(names: string[]): Promise<Record<string, string>> {
+  const dir = path.join(pathOrThrow("tutoringRoot"), "teacher");
+  const entries = await Promise.all(names.map(async name => {
+    if (path.basename(name) !== name) throw new Error("Invalid teacher filename");
+    try { return [name, await fs.readFile(path.join(dir, name), "utf8")] as const; }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return [name, ""] as const;
+      throw error;
+    }
+  }));
+  return Object.fromEntries(entries);
+}
+
+export async function readTextbookChapter(fileName: string, section?: string | string[]): Promise<string> {
+  if (Array.isArray(section)) {
+    const parts = await Promise.all(section.map(marker => readTextbookChapter(fileName, marker)));
+    return parts.every(Boolean) ? parts.join("\n\n") : "";
+  }
   const content = await readMarkdownFile(`markdown/${fileName}`);
   if (!section) return content;
-
-  const lines = content.split("\n");
-  const startMarker = section;
-  const nextSectionRE = /^## /;
-  let start = -1;
-  let end = lines.length;
-
-  for (let i = 0; i < lines.length; i++) {
-    if (start === -1 && lines[i].trim().startsWith(startMarker)) {
-      start = i;
-    } else if (
-      start !== -1 &&
-      nextSectionRE.test(lines[i]) &&
-      !lines[i].trim().startsWith(startMarker)
-    ) {
-      end = i;
-      break;
-    }
-  }
-
-  if (start === -1) return content;
-  return lines.slice(start, end).join("\n");
+  return selectTextbookSection(content, section);
 }
 
 export async function appendToMarkdownFile(
@@ -55,6 +60,7 @@ export async function appendToMarkdownFile(
   content: string
 ): Promise<void> {
   const fullPath = path.join(pathOrThrow("tutoringRoot"), relativePath);
+  await ensureDir(path.dirname(fullPath));
   await fs.appendFile(fullPath, content, "utf-8");
 }
 

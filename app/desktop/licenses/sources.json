@@ -1,0 +1,38 @@
+{
+  "@next/env@16.1.6": {
+    "file": "next-16.1.6.txt", "license": "MIT",
+    "source": "https://raw.githubusercontent.com/vercel/next.js/v16.1.6/license.md",
+    "basis": "Package repository identifies vercel/next.js packages/next-env; exact parent release license.",
+    "sha256": "ee765244e2d59f5234d474f62e0766fa0c8b99af967fdd4c0cb8dcb0c76ea224"
+  },
+  "@next/swc-win32-x64-msvc@16.1.6": {
+    "file": "next-16.1.6.txt", "license": "MIT",
+    "source": "https://raw.githubusercontent.com/vercel/next.js/v16.1.6/license.md",
+    "basis": "Package repository identifies vercel/next.js crates/napi/npm/win32-x64-msvc; exact parent release license.",
+    "sha256": "ee765244e2d59f5234d474f62e0766fa0c8b99af967fdd4c0cb8dcb0c76ea224"
+  },
+  "@napi-rs/canvas-win32-x64-msvc@0.1.100": {
+    "file": "canvas-0.1.100.txt", "license": "MIT",
+    "source": "https://raw.githubusercontent.com/Brooooooklyn/canvas/db337893b9b53483050ca7b24c6d306e4da06741/LICENSE",
+    "basis": "npm registry version metadata gitHead db337893b9b53483050ca7b24c6d306e4da06741.",
+    "sha256": "8802fecf9da4367bc23bcf20b21cc143785fc6c92b152f3fa7fbe6ce08d344d6"
+  },
+  "@nodable/entities@3.0.0": {
+    "file": "entities-3.0.0.txt", "license": "MIT",
+    "source": "https://raw.githubusercontent.com/nodable/val-parsers/d2070d76a8ba07e6c7fa142caeb51ffd756e47eb/LICENSE",
+    "basis": "npm registry version metadata gitHead d2070d76a8ba07e6c7fa142caeb51ffd756e47eb.",
+    "sha256": "750cb3fb6362804957ef52caaf9b5c824015be44d494637330d7cd8834d31d40"
+  },
+  "remark-math@6.0.0": {
+    "file": "remark-math-6.0.0.txt", "license": "MIT",
+    "source": "https://raw.githubusercontent.com/remarkjs/remark-math/d5d0660b150810a535bbb07eac6cc96a4510aa24/license",
+    "basis": "npm registry version metadata gitHead d5d0660b150810a535bbb07eac6cc96a4510aa24.",
+    "sha256": "cb992262f361a5359e6771c28740d33c7041e15332ae8537fae40538992591a9"
+  },
+  "rehype-katex@7.0.1": {
+    "file": "rehype-katex-7.0.1.txt", "license": "MIT",
+    "source": "https://raw.githubusercontent.com/remarkjs/remark-math/88a9497e1ede93b958237c85edbf5651faeca7af/license",
+    "basis": "npm registry version metadata gitHead 88a9497e1ede93b958237c85edbf5651faeca7af.",
+    "sha256": "cb992262f361a5359e6771c28740d33c7041e15332ae8537fae40538992591a9"
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "name": "socratopia-app",
+  "version": "0.1.0",
+  "private": true,
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "dev": "electron .",
+    "check": "node --check desktop/main.cjs && node --check desktop/runtime.cjs && node --check desktop/bootstrap.cjs",
+    "test:desktop": "node --test desktop/*.test.cjs",
+    "build:server": "node desktop/build-server.cjs",
+    "build": "npm run build:server && electron-builder"
+  },
+  "build": {
+    "appId": "com.socratopia.app",
+    "productName": "Socratopia",
+    "directories": {
+      "output": "../work/desktop-release-20260921/dist"
+    },
+    "files": [
+      "desktop/main.cjs",
+      "desktop/runtime.cjs",
+      "desktop/bootstrap.cjs",
+      "desktop/backup.cjs",
+      "desktop/data-menu.cjs",
+      "desktop/vault.cjs",
+      "package.json",
+      "!node_modules/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "../work/desktop-release-20260921/server",
+        "to": "server"
+      },
+      {
+        "from": "../work/desktop-release-20260921/server/node_modules",
+        "to": "server/node_modules"
+      }
+    ],
+    "asar": true,
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "deleteAppDataOnUninstall": false
+    }
+  },
+  "devDependencies": {
+    "electron": "44.4.3",
+    "electron-builder": "26.15.3"
+  }
+}

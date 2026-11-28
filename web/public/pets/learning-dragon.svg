@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="200" viewBox="0 0 800 200">
+<defs><g id="dragon" stroke="#28574f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<path d="M130 146Q176 169 163 123Q182 153 161 170Q144 181 121 160" fill="#70bba5"/>
+<path d="M59 107Q32 84 36 60Q62 63 69 91M131 107Q158 85 153 60Q128 64 123 91" fill="#83c6c0"/><path d="M41 68 58 94 47 86M148 69 131 94 143 85" fill="none" stroke="#4d9089" stroke-width="2"/>
+<path d="M70 101Q51 129 60 161L72 171 125 171Q145 144 126 102" fill="#70bba5"/><ellipse cx="96" cy="138" rx="28" ry="31" fill="#e4eecd" stroke="none"/>
+<path d="M68 157Q47 159 52 175Q66 184 81 173M119 157Q140 158 138 174Q126 182 111 173" fill="#70bba5"/>
+<path d="M69 48Q52 27 62 16Q79 23 80 43M114 43Q116 23 132 17Q141 34 125 52" fill="#d6a765"/>
+<path d="M55 58Q31 36 27 49Q20 70 49 78M135 58Q158 36 164 49Q172 69 141 78" fill="#70bba5"/><path d="M47 62 33 51 35 65M145 62 157 51 155 65" fill="#eab1a0" stroke="none"/>
+<path d="M46 70Q43 38 92 35Q140 34 146 72L143 93Q133 117 97 117Q59 119 47 95Z" fill="#90cdb5"/><path d="M65 43Q87 28 107 39" fill="none" stroke="#cee7c2" stroke-width="6"/>
+<ellipse cx="72" cy="76" rx="7" ry="10" fill="#254d48" stroke="none"/><ellipse cx="119" cy="76" rx="7" ry="10" fill="#254d48" stroke="none"/><circle cx="74" cy="73" r="2.5" fill="#fff" stroke="none"/><circle cx="121" cy="73" r="2.5" fill="#fff" stroke="none"/>
+<ellipse cx="59" cy="91" rx="8" ry="4" fill="#dfa69a" stroke="none"/><ellipse cx="133" cy="91" rx="8" ry="4" fill="#dfa69a" stroke="none"/><path d="M87 93Q96 101 105 93" fill="none" stroke-width="2.5"/></g>
+<g id="book" stroke="#365c78" stroke-width="2.5" stroke-linejoin="round"><path d="M64 132Q81 128 97 137Q113 128 130 132L125 164Q109 161 97 167Q82 160 67 163Z" fill="#4c829a"/><path d="M67 128Q82 125 97 134Q112 125 127 128L123 158Q108 156 97 163Q83 155 70 158Z" fill="#f1f5e7"/><path d="M97 134V163M74 136 88 139M74 143 86 146M107 139 119 136M108 146 118 143" fill="none" stroke-width="1.5"/></g>
+<g id="glasses" fill="none" stroke="#365c78" stroke-width="2.5"><circle cx="72" cy="77" r="14"/><circle cx="119" cy="77" r="14"/><path d="M86 76Q96 71 105 76M48 73 58 75M133 75 143 72"/></g></defs>
+<g transform="translate(17 24) scale(.84)"><use href="#dragon"/><path d="M76 127h38v38H76z" fill="#4c829a" stroke="#365c78" stroke-width="3"/><path d="M81 128v35M91 138h15" stroke="#e7efdc" stroke-width="2"/><path d="M62 129Q76 125 79 138M129 129Q118 125 113 138" fill="#90cdb5" stroke="#28574f" stroke-width="3" stroke-linecap="round"/></g>
+<g transform="translate(204 10) scale(.94)"><use href="#dragon"/><use href="#book"/><path d="M62 127Q50 133 65 146M130 127Q141 133 128 146" fill="#90cdb5" stroke="#28574f" stroke-width="3"/></g>
+<g transform="translate(402 3)"><use href="#dragon"/><use href="#glasses"/><use href="#book"/><path d="M61 128Q50 133 65 145M132 121 142 110M142 110 143 101" fill="none" stroke="#28574f" stroke-width="5" stroke-linecap="round"/></g>
+<g transform="translate(603 3)"><use href="#dragon"/><path d="M65 108Q96 123 129 108L125 122Q96 134 67 121ZM116 123 129 150 116 154 104 127" fill="#4c829a" stroke="#365c78" stroke-width="2.5"/><use href="#glasses"/><use href="#book"/><path d="m76 114 2 4 5 1-4 3 1 5-4-2-4 2 1-5-4-3 5-1Z" fill="#d7a367" stroke="#a77848" stroke-width="1"/></g></svg>

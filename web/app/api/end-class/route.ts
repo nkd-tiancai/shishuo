@@ -1,48 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
-import { handleClassEnd } from "@/lib/state-persist";
+import { completeClass, readCompletion, CompletionError } from "@/lib/class-completion";
 
+function fail(error: unknown) {
+  console.error("/api/end-class", error);
+  return NextResponse.json({ error: error instanceof CompletionError ? error.message : "整理状态保存失败，请重试；已完成部分会保留" }, { status: error instanceof CompletionError ? error.status : 500 });
+}
+export async function GET(request: NextRequest) {
+  try { return NextResponse.json(await readCompletion(new URL(request.url).searchParams.get("completionId") || "")); }
+  catch (error) { return fail(error); }
+}
 export async function POST(request: NextRequest) {
+  const body = await request.json().catch(() => null);
+  if (!body || typeof body.conceptSlug !== "string" || (body.completionId !== undefined && typeof body.completionId !== "string") || (body.generateFlashcards !== undefined && typeof body.generateFlashcards !== "boolean")) return NextResponse.json({ error: "无效请求" }, { status: 400 });
   try {
-    const body = await request.json();
-    const {
-      conceptSlug,
-      summary,
-      professor,
-      evaluation,
-      diaryContent,
-      mood,
-    } = body as {
-      conceptSlug: string;
-      summary: string;
-      professor: string;
-      evaluation: string;
-      diaryContent: string;
-      mood: string;
-    };
-
-    if (!conceptSlug || !summary) {
-      return NextResponse.json(
-        { error: "Missing conceptSlug or summary" },
-        { status: 400 }
-      );
-    }
-
-    const p = professor || "马超";
-    const e = evaluation || "本节课完成";
-    const d = diaryContent || summary;
-    const m = mood || "充实";
-
-    await handleClassEnd(conceptSlug, summary, p, e, d, m);
-
-    return NextResponse.json({
-      ok: true,
-      message: `已保存：progress.md + diary.md 已更新 (${conceptSlug})`,
-    });
-  } catch (error) {
-    console.error("/api/end-class error:", error);
-    return NextResponse.json(
-      { error: "An internal error occurred. Check server logs." },
-      { status: 500 }
-    );
-  }
+    const task = await completeClass(body);
+    const warnings = Object.values(task.steps).flatMap(step => step.error ? [step.error] : []);
+    return NextResponse.json({ ...task, ok: true, complete: !warnings.length, warnings });
+  } catch (error) { return fail(error); }
 }

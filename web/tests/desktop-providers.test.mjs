@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { randomBytes } from 'node:crypto';
+import { sourceLoader } from './source-loader.mjs';
+
+test('desktop provider keys are encrypted, masked and cannot be redirected by a blank-key edit', async () => {
+  const dir = await fs.mkdtemp(path.resolve('../work/desktop-release-20260921/provider-'));
+  process.env.SOCRATOPIA_SECRET_KEY = randomBytes(32).toString('base64');
+  const store = sourceLoader({ './env': { PATHS: { webDataDir: dir } } })('lib/desktop-providers.ts');
+  const input = { id: 'test', name: 'My API', baseURL: 'https://example.com/v1', apiKey: 'fake-private-key', model: 'chosen-model', role: 'default' };
+  await store.saveDesktopProviders([input]);
+  const saved = await store.readDesktopProviders();
+  assert.equal(saved[0].apiKey, input.apiKey);
+  const masked = await store.listDesktopProviders();
+  assert.equal(masked[0].apiKey, '');
+  assert.equal(masked[0].hasKey, true);
+  const file = path.join(dir, 'desktop-providers.enc.json');
+  assert.ok(!(await fs.readFile(file, 'utf8')).includes(input.apiKey));
+  await store.saveDesktopProviders([{ ...masked[0], name: 'Renamed' }]);
+  assert.equal((await store.readDesktopProviders())[0].apiKey, input.apiKey);
+  await assert.rejects(store.saveDesktopProviders([{ ...masked[0], baseURL: 'https://other.example/v1' }]), /密钥/);
+  await assert.rejects(store.saveDesktopProviders([input, input]), /重复/);
+  const practice = { ...input, id: 'practice', role: 'practice', model: 'practice-model', apiKey: 'practice-only-key' };
+  await store.saveDesktopProviders([input, practice]);
+  assert.equal((await store.desktopProvider('practice')).apiKey, practice.apiKey);
+  assert.equal((await store.desktopProvider('practice')).model, practice.model);
+  assert.equal((await store.desktopProvider('feynman')).id, input.id);
+  assert.equal((await store.desktopProvider('paper')).id, input.id);
+  process.env.SOCRATOPIA_SECRET_KEY = randomBytes(32).toString('base64');
+  await assert.rejects(store.readDesktopProviders());
+  await fs.writeFile(file, 'broken');
+  await assert.rejects(store.readDesktopProviders());
+  delete process.env.SOCRATOPIA_SECRET_KEY;
+});

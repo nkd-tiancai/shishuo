@@ -1,7 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
+import { STORAGE } from "@/lib/storage-keys";
 import type { KnowledgeGraph, GraphNode } from "@/lib/graph-types";
+
+// Re-export for use by other components
+export { STORAGE };
 
 interface KBInfo {
   label: string;
@@ -18,30 +22,83 @@ export default function DashboardPage() {
   const [graphNodes, setGraphNodes] = useState<GraphNode[]>([]);
   const [nextRecommend, setNextRecommend] = useState<GraphNode | null>(null);
 
-  useEffect(() => {
+  // Load all data on mount: learned concepts, streak, lastStudied
+  const loadStats = useCallback(async () => {
+    // 1. Server-side progress index
+    let serverLearned: string[] = [];
+    let serverStreak = 0;
+    let serverLastClassAt = 0;
     try {
-      setLearned(JSON.parse(localStorage.getItem("socratopia-learned") || "[]"));
-      setLastStudied(localStorage.getItem("socratopia-last-studied") || "");
-      const streakData = JSON.parse(localStorage.getItem("socratopia-streak") || "{}");
-      setStreak(streakData.days || 0);
+      const stats = await fetch("/api/dashboard/stats").then((r) => r.json());
+      serverLearned = Array.isArray(stats.learned) ? stats.learned : [];
+      serverStreak = Number(stats.streak || 0);
+      serverLastClassAt = Number(stats.lastClassAt || 0);
+      if (typeof stats.totalConcepts === "number") setTotalConcepts(stats.totalConcepts);
     } catch {}
 
+    // 2. Learned concepts — IPC (exe) or localStorage (web)
+    let learnedList: string[] = [];
+    try {
+      if (typeof window !== "undefined" && (window as any).electronAPI) {
+        learnedList = await (window as any).electronAPI.getLearnedConcepts().catch(() => []);
+      }
+    } catch {}
+    if (learnedList.length === 0) {
+      learnedList = JSON.parse(localStorage.getItem(STORAGE.LEARNED) || "[]");
+    }
+    learnedList = Array.from(new Set([...serverLearned, ...learnedList]));
+    try { localStorage.setItem(STORAGE.LEARNED, JSON.stringify(learnedList)); } catch {}
+    setLearned(learnedList);
+
+    // 3. Streak — prefer server, then IPC, then localStorage
+    let streakVal = serverStreak;
+    try {
+      if (streakVal === 0 && typeof window !== "undefined" && (window as any).electronAPI) {
+        const stat = await (window as any).electronAPI.getUserStat("streak").catch(() => "0");
+        streakVal = parseInt(String(stat || "0"), 10);
+      }
+    } catch {}
+    if (streakVal === 0) {
+      const streakData = JSON.parse(localStorage.getItem(STORAGE.STREAK) || "{}");
+      streakVal = streakData.days || 0;
+    }
+    // Sync streak from server-side progress-index.json to EXE SQLite
+    if (streakVal > 0) {
+      const ea = (window as any).electronAPI;
+      if (ea?.setUserStat) ea.setUserStat("streak", String(streakVal)).catch(() => {});
+      try { localStorage.setItem(STORAGE.STREAK, JSON.stringify({ days: streakVal, lastClassAt: serverLastClassAt })); } catch {}
+    }
+    setStreak(streakVal);
+
+    // 4. Last studied
+    let lastStudiedVal = localStorage.getItem(STORAGE.LAST_STUDIED) || "";
+    if (!lastStudiedVal) {
+      try {
+        if (typeof window !== "undefined" && (window as any).electronAPI) {
+          lastStudiedVal = await (window as any).electronAPI.getUserStat("lastStudied").catch(() => "");
+        }
+      } catch {}
+    }
+    setLastStudied(lastStudiedVal);
+
+    if (!lastStudiedVal && learnedList.length > 0) {
+      lastStudiedVal = learnedList[learnedList.length - 1];
+    }
+    // 5. Total concepts from API
     fetch("/api/library").then(r => r.json()).then(d => {
       setKbs(d.knowledgeBases || {});
       let total = 0;
       for (const kb of Object.values(d.knowledgeBases || {}) as KBInfo[]) {
         total += kb.concepts.length;
       }
-      setTotalConcepts(total);
+      if (total > 0) setTotalConcepts(total);
     }).catch(() => {});
 
-    // Load graph data for enriched progress view
+    // 6. Graph nodes for recommendations
     fetch("/api/graph").then(r => r.json()).then(d => {
       if (d.nodes) {
         setGraphNodes(d.nodes);
-        // Find next recommended concept: first unlearned with all prereqs met
         const gNodes = d.nodes as GraphNode[];
-        const learnedList: string[] = JSON.parse(localStorage.getItem("socratopia-learned") || "[]");
         for (const n of gNodes) {
           if (n.slug && !learnedList.includes(n.slug)) {
             setNextRecommend(n);
@@ -51,6 +108,10 @@ export default function DashboardPage() {
       }
     }).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    loadStats();
+  }, [loadStats]);
 
   const learnedCount = learned.length;
   const pct = totalConcepts > 0 ? Math.round((learnedCount / totalConcepts) * 100) : 0;

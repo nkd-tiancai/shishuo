@@ -1,5 +1,7 @@
 import type { GraphNode, GraphEdge, GraphCommunity, KnowledgeGraph } from "./graph-types";
-import knowledgeData from "@/data/knowledge-index.json";
+interface LegacyIndex {
+  knowledgeBases: Record<string, { concepts: Record<string, LegacyConcept> }>;
+}
 
 // Normalize a Graphify node id to match knowledge-index slugs
 export function normalizeNodeId(id: string): string {
@@ -7,8 +9,8 @@ export function normalizeNodeId(id: string): string {
 }
 
 // Map a Graphify node to a knowledge-index slug via source_file + label
-export function findMatchingSlug(node: GraphNode): string | undefined {
-  const allConcepts = getAllLegacyConcepts();
+export function findMatchingSlug(node: GraphNode, knowledgeData: LegacyIndex): string | undefined {
+  const allConcepts = getAllLegacyConcepts(knowledgeData);
   const sourceFile = node.source_file || "";
 
   // Try exact match by label
@@ -46,7 +48,7 @@ interface LegacyConcept {
   prerequisites: string[];
 }
 
-function getAllLegacyConcepts(): LegacyConcept[] {
+function getAllLegacyConcepts(knowledgeData: LegacyIndex): LegacyConcept[] {
   const result: LegacyConcept[] = [];
   const kbs = knowledgeData.knowledgeBases as Record<string, { concepts: Record<string, LegacyConcept> }>;
   for (const kb of Object.values(kbs)) {
@@ -57,7 +59,7 @@ function getAllLegacyConcepts(): LegacyConcept[] {
   return result;
 }
 
-export function getLegacyConcept(slug: string) {
+export function getLegacyConcept(slug: string, knowledgeData: LegacyIndex) {
   const kbs = knowledgeData.knowledgeBases as Record<string, { concepts: Record<string, LegacyConcept> }>;
   for (const kb of Object.values(kbs)) {
     if (kb.concepts[slug]) return kb.concepts[slug];
@@ -65,13 +67,13 @@ export function getLegacyConcept(slug: string) {
   return undefined;
 }
 
-export function getLegacyPrerequisites(slug: string): string[] {
-  const c = getLegacyConcept(slug);
+export function getLegacyPrerequisites(slug: string, knowledgeData: LegacyIndex): string[] {
+  const c = getLegacyConcept(slug, knowledgeData);
   return c?.prerequisites || [];
 }
 
-export function allPrerequisitesMet(slug: string, completedSlugs: string[]): boolean {
-  const prereqs = getLegacyPrerequisites(slug);
+export function allPrerequisitesMet(slug: string, completedSlugs: string[], knowledgeData: LegacyIndex): boolean {
+  const prereqs = getLegacyPrerequisites(slug, knowledgeData);
   return prereqs.every((p) => completedSlugs.includes(p));
 }
 
@@ -99,7 +101,8 @@ export function getDifficultySize(difficulty?: number): number {
 
 export function knowledgeEntryToGraphNode(
   slug: string,
-  kbName: string
+  kbName: string,
+  knowledgeData: LegacyIndex
 ): GraphNode | null {
   const kbs = knowledgeData.knowledgeBases as Record<
     string,

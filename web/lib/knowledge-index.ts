@@ -1,4 +1,3 @@
-import knowledgeData from "@/data/knowledge-index.json";
 import type { KnowledgeGraph } from "./graph-types";
 import { KnowledgeEntry } from "./types";
 import fs from "fs";
@@ -29,14 +28,40 @@ interface KnowledgeBase {
   order: string[];
 }
 
+// Lazy-load: reads from disk at runtime instead of compile-time import
+// This prevents personal data from being baked into JS bundles
+let _cachedData: any = null;
+let _dataVersion = "";
+
+function loadData(): any {
+  try {
+    if (PATHS.knowledgeIndex && fs.existsSync(PATHS.knowledgeIndex)) {
+      const stat = fs.statSync(PATHS.knowledgeIndex);
+      const version = `${stat.mtimeMs}:${stat.size}`;
+      if (_cachedData && _dataVersion === version) return _cachedData;
+      const parsed = JSON.parse(fs.readFileSync(PATHS.knowledgeIndex, "utf-8"));
+      if (!parsed || typeof parsed.knowledgeBases !== "object" || !parsed.knowledgeBases || Array.isArray(parsed.knowledgeBases)) throw new Error("知识库索引格式损坏");
+      _cachedData = parsed;
+      _dataVersion = version;
+      return _cachedData;
+    }
+  } catch (error) {
+    _cachedData = null;
+    _dataVersion = "";
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+  }
+  _cachedData = { knowledgeBases: {}, papers: [] };
+  return _cachedData;
+}
+
 function defaultKB(): KnowledgeBase | undefined {
-  const kbs = knowledgeData.knowledgeBases as Record<string, KnowledgeBase>;
+  const kbs = loadData().knowledgeBases as Record<string, KnowledgeBase>;
   const key = Object.keys(kbs)[0];
   return key ? kbs[key] : undefined;
 }
 
 function getKB(name: string): KnowledgeBase | undefined {
-  const kbs = knowledgeData.knowledgeBases as Record<string, KnowledgeBase>;
+  const kbs = loadData().knowledgeBases as Record<string, KnowledgeBase>;
   return kbs[name];
 }
 
@@ -78,20 +103,36 @@ export function getGraphAwareConcept(slug: string, kbName?: string): KnowledgeEn
 }
 
 export function getConcept(slug: string, kbName?: string): KnowledgeEntry | undefined {
-  const kb = kbName ? getKB(kbName) : defaultKB();
-  if (!kb) return undefined;
-  const entry = kb.concepts[slug];
-  if (!entry) return undefined;
-  return { ...entry, completed: false };
+  if (kbName) {
+    const kb = getKB(kbName);
+    if (!kb) return undefined;
+    const entry = kb.concepts[slug];
+    return entry ? { ...entry, completed: false } : undefined;
+  }
+  // Search all KBs — the concept may live in any of them
+  const kbs = loadData().knowledgeBases as Record<string, KnowledgeBase>;
+  for (const kb of Object.values(kbs)) {
+    const entry = kb.concepts[slug];
+    if (entry) return { ...entry, completed: false };
+  }
+  return undefined;
 }
 
 export function getAllConcepts(kbName?: string): KnowledgeEntry[] {
-  const kb = kbName ? getKB(kbName) : defaultKB();
-  if (!kb) return [];
-  return Object.values(kb.concepts).map((e) => ({
-    ...e,
-    completed: false,
-  }));
+  if (kbName) {
+    const kb = getKB(kbName);
+    if (!kb) return [];
+    return Object.values(kb.concepts).map((e) => ({ ...e, completed: false }));
+  }
+  // Return all concepts across all KBs
+  const kbs = loadData().knowledgeBases as Record<string, KnowledgeBase>;
+  const result: KnowledgeEntry[] = [];
+  for (const kb of Object.values(kbs)) {
+    for (const e of Object.values(kb.concepts)) {
+      result.push({ ...e, completed: false });
+    }
+  }
+  return result;
 }
 
 export function getNextConcept(completedSlugs: string[], kbName?: string): KnowledgeEntry | null {
@@ -120,7 +161,7 @@ export function getProfessorForConcept(slug: string, kbName?: string): string {
 }
 
 export function getAllPapers(): PaperEntry[] {
-  return (knowledgeData.papers || []) as PaperEntry[];
+  return (loadData().papers || []) as PaperEntry[];
 }
 
 export function getPaper(slug: string): PaperEntry | undefined {
@@ -128,7 +169,7 @@ export function getPaper(slug: string): PaperEntry | undefined {
 }
 
 export function listKnowledgeBases(): { key: string; label: string; description: string }[] {
-  const kbs = knowledgeData.knowledgeBases as Record<string, KnowledgeBase>;
+  const kbs = loadData().knowledgeBases as Record<string, KnowledgeBase>;
   return Object.entries(kbs).map(([key, kb]) => ({
     key,
     label: kb.label,

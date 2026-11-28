@@ -12,6 +12,7 @@ export interface GraphNode {
   professor?: string;
   difficulty?: number;
   concepts?: string[];
+  prerequisites?: string[];
   completed?: boolean;
 }
 
